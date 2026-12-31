@@ -83,6 +83,13 @@ describe('slimmer', () => {
     expect(res.percentSaved).toBeGreaterThan(15);
   });
 
+  it('capitalizes sentence starts after stripping mid-sentence filler', () => {
+    const out = slimDescription(
+      'Create a pull request in a repository. Please make sure to verify both branches exist.',
+    );
+    expect(out).toBe('Create a pull request in a repository. Verify both branches exist.');
+  });
+
   it('handles empty description gracefully', () => {
     expect(slimDescription('')).toBe('');
   });
