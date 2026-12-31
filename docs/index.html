@@ -96,7 +96,7 @@
   <nav>
     <div class="brand">
       <span>mcp-diet</span>
-      <span class="pill">v0.2.0 &#183; ZERO DEPS</span>
+      <span class="pill">v1.0.0 &#183; PYTHON 3.11+ &#183; ZERO DEPS</span>
     </div>
     <div class="nav-right">
       <a href="https://tarik-ys.github.io/Tarik-ys/">&#8592; Tarik-ys</a>
@@ -112,7 +112,7 @@
     <div class="hero-actions">
       <a class="btn btn-primary" href="#workspace" data-i18n="ctaSim">Open Simulator</a>
       <a class="btn" href="https://github.com/Tarik-ys/mcp-diet" data-i18n="ctaRepo">View Repository</a>
-      <a class="btn" href="https://github.com/Tarik-ys/mcp-diet/releases/tag/v0.2.0">Release v0.2.0</a>
+      <a class="btn" href="https://github.com/Tarik-ys/mcp-diet/releases/tag/v1.0.0">Release v1.0.0</a>
     </div>
   </section>
 
@@ -227,10 +227,10 @@
 
   <h2 data-i18n="qsTitle">Quickstart</h2>
   <div class="cmd-grid">
-    <div class="cmd-card"><code class="cmd-text">node dist/cli.js diff examples/bloated-mcp-tools.json examples/bloated-mcp-tools-v2.json</code><button class="copy-btn" onclick="copyText('node dist/cli.js diff examples/bloated-mcp-tools.json examples/bloated-mcp-tools-v2.json', this)">Copy</button></div>
-    <div class="cmd-card"><code class="cmd-text">node dist/cli.js overlap examples/bloated-mcp-tools-v2.json --threshold 0.4</code><button class="copy-btn" onclick="copyText('node dist/cli.js overlap examples/bloated-mcp-tools-v2.json --threshold 0.4', this)">Copy</button></div>
-    <div class="cmd-card"><code class="cmd-text">node dist/cli.js bench examples/bloated-mcp-tools.json --iterations 5</code><button class="copy-btn" onclick="copyText('node dist/cli.js bench examples/bloated-mcp-tools.json --iterations 5', this)">Copy</button></div>
-    <div class="cmd-card"><code class="cmd-text">node dist/cli.js audit examples/bloated-mcp-tools.json</code><button class="copy-btn" onclick="copyText('node dist/cli.js audit examples/bloated-mcp-tools.json', this)">Copy</button></div>
+    <div class="cmd-card"><code class="cmd-text">mcp-diet diff examples/bloated-mcp-tools.json examples/bloated-mcp-tools-v2.json</code><button class="copy-btn" onclick="copyText('mcp-diet diff examples/bloated-mcp-tools.json examples/bloated-mcp-tools-v2.json', this)">Copy</button></div>
+    <div class="cmd-card"><code class="cmd-text">mcp-diet overlap examples/bloated-mcp-tools-v2.json --threshold 0.4</code><button class="copy-btn" onclick="copyText('mcp-diet overlap examples/bloated-mcp-tools-v2.json --threshold 0.4', this)">Copy</button></div>
+    <div class="cmd-card"><code class="cmd-text">mcp-diet bench examples/bloated-mcp-tools.json --iterations 10</code><button class="copy-btn" onclick="copyText('mcp-diet bench examples/bloated-mcp-tools.json --iterations 10', this)">Copy</button></div>
+    <div class="cmd-card"><code class="cmd-text">python -m mcp_diet audit examples/bloated-mcp-tools.json</code><button class="copy-btn" onclick="copyText('python -m mcp_diet audit examples/bloated-mcp-tools.json', this)">Copy</button></div>
   </div>
 
   <h2 data-i18n="cliTitle">CLI Reference (10 Commands)</h2>
@@ -244,7 +244,7 @@
         <tr><td class="mono">overlap [file]</td><td data-i18n="cOverlap">Detect overlapping tool capabilities across distinct MCP servers</td><td class="mono">--threshold --json</td></tr>
         <tr><td class="mono">bench [file]</td><td data-i18n="cBench">Benchmark audit/slim/CLI-wrapper latency (ms) &amp; monthly savings</td><td class="mono">--iterations --format --live</td></tr>
         <tr><td class="mono">slim [file]</td><td data-i18n="cSlim">Deterministic, idempotent description &amp; schema compaction</td><td class="mono">--out --dry-run --json</td></tr>
-        <tr><td class="mono">to-cli [file]</td><td data-i18n="cToCli">Generate Node.js CLI stub + &lt;150-token skill summary</td><td class="mono">--server --out --json</td></tr>
+        <tr><td class="mono">to-cli [file]</td><td data-i18n="cToCli">Generate Python CLI stub + &lt;150-token skill summary</td><td class="mono">--server --out --json</td></tr>
         <tr><td class="mono">report [file]</td><td data-i18n="cReport">Write self-contained offline flat-dark HTML audit report</td><td class="mono">--out --model --dry-run</td></tr>
         <tr><td class="mono">discover</td><td data-i18n="cDiscover">Scan IDE MCP configs with automatic secret redaction</td><td class="mono">--json</td></tr>
         <tr><td class="mono">demo</td><td data-i18n="cDemo">Audit built-in realistic sample multi-server stack</td><td class="mono">--json --model</td></tr>
@@ -476,7 +476,7 @@ const I18N = {
     cOverlap: 'Detect overlapping tool capabilities across distinct MCP servers',
     cBench: 'Benchmark audit/slim/CLI-wrapper latency (ms) & monthly savings',
     cSlim: 'Deterministic, idempotent description & schema compaction',
-    cToCli: 'Generate Node.js CLI stub + <150-token skill summary',
+    cToCli: 'Generate Python CLI stub + <150-token skill summary',
     cReport: 'Write self-contained offline flat-dark HTML audit report',
     cDiscover: 'Scan IDE MCP configs with automatic secret redaction',
     cDemo: 'Audit built-in realistic sample multi-server stack'
@@ -519,7 +519,7 @@ const I18N = {
     cOverlap: 'Farklı MCP sunucularındaki çakışan araç yeteneklerini bulur',
     cBench: 'audit/slim/to-cli gecikmesi (ms) ve aylık tasarruf ölçümü',
     cSlim: 'Deterministik ve idempotent açıklama & şema sıkıştırma',
-    cToCli: 'Node.js CLI stub ve <150 token skill özeti üretir',
+    cToCli: 'Python CLI stub ve <150 token skill özeti üretir',
     cReport: 'Tek dosya çevrimdışı koyu HTML denetim raporu yazar',
     cDiscover: 'IDE MCP ayarlarını gizli değerleri maskeleyerek tarar',
     cDemo: 'Yerleşik örnek çoklu sunucu yığınını denetler'

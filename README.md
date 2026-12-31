@@ -4,9 +4,9 @@
 
 <p align="center">
   <a href="https://github.com/Tarik-ys/mcp-diet/actions/workflows/ci.yml"><img src="https://github.com/Tarik-ys/mcp-diet/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/Tarik-ys/mcp-diet/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/release-v0.2.0-18181b?style=flat-square&amp;labelColor=09090b" alt="Release v0.2.0" /></a>
+  <a href="https://github.com/Tarik-ys/mcp-diet/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0-18181b?style=flat-square&amp;labelColor=09090b" alt="Release v1.0.0" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-18181b?style=flat-square&amp;labelColor=09090b" alt="MIT License" /></a>
-  <img src="https://img.shields.io/badge/node-%3E%3D20-18181b?style=flat-square&amp;labelColor=09090b" alt="Node >=20" />
+  <img src="https://img.shields.io/badge/python-%3E%3D3.11-18181b?style=flat-square&amp;labelColor=09090b" alt="Python >=3.11" />
   <img src="https://img.shields.io/badge/runtime%20deps-0-18181b?style=flat-square&amp;labelColor=09090b" alt="Zero runtime dependencies" />
 </p>
 
@@ -19,7 +19,7 @@
 
 `mcp-diet` audits, slims, diffs, detects capability overlap, and benchmarks **Model Context Protocol (MCP)** server token bloat across AI coding IDEs (Claude Code, Cursor, VS Code, Windsurf, Gemini / Antigravity).
 
-- **Zero runtime dependencies** — pure TypeScript/Node.js ESM (`10` CLI commands).
+- **Pure Python 3.11+ stdlib** — zero runtime dependencies (`dependencies = []`), `10` CLI commands.
 - **Zero telemetry / 100% offline** — BPE-calibrated tokenizer runs locally.
 - **Manifest diff & PR regression gate** — exact `+/-` token deltas, findings diff, cost delta, and GitHub Markdown tables.
 - **Cross-server overlap detector** — Jaccard similarity on normalized verb/noun tokens finds redundant tools across servers.
@@ -27,56 +27,66 @@
 - **Secret-safe discovery & live stdio introspection** — redacts secrets (`***REDACTED***`) and speaks JSON-RPC 2.0 (newline & `Content-Length`).
 
 <p align="center">
-  <img src="./assets/demo.svg" alt="mcp-diet v0.2.0 CLI demo" width="100%" />
+  <img src="./assets/demo.svg" alt="mcp-diet v1.0.0 CLI demo" width="100%" />
 </p>
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  A["IDE Configs (.mcp.json, Cursor, VS Code, Claude)"] --> B["discovery.ts (Redacts Secrets)"]
-  C["Static tools/list JSON / Manifest"] --> D["inspector.ts (Static + Live JSON-RPC 2.0)"]
+  A["IDE Configs (.mcp.json, Cursor, VS Code, Claude)"] --> B["discovery.py (Redacts Secrets)"]
+  C["Static tools/list JSON / Manifest"] --> D["inspector.py (Static + Live JSON-RPC 2.0)"]
   B --> D
-  D --> E["tokenizer.ts (Offline BPE Estimator)"]
-  E --> F["analyzer.ts (8 Rules + Grade + Cost)"]
-  E --> O["overlap.ts (Jaccard Similarity)"]
+  D --> E["tokenizer.py (Offline BPE Estimator)"]
+  E --> F["analyzer.py (8 Rules + Grade + Cost)"]
+  E --> O["overlap.py (Jaccard Similarity)"]
   F --> O
-  F --> G["reporter.ts (CLI / JSON / Dark HTML)"]
-  D --> M["diff.ts (PR Delta & Regression Gate)"]
-  D --> K["bench.ts (Latency & Savings)"]
-  D --> H["slimmer.ts (Idempotent Compactor)"]
-  D --> I["cli-generator.ts (Stub + <150 tok Skill)"]
+  F --> G["reporter.py (CLI / JSON / Dark HTML)"]
+  D --> M["diff.py (PR Delta & Regression Gate)"]
+  D --> K["bench.py (Latency & Savings)"]
+  D --> H["slimmer.py (Idempotent Compactor)"]
+  D --> I["cli_generator.py (Python Stub + <150 tok Skill)"]
+```
+
+## Install
+
+```bash
+# Editable install from source
+pip install -e .
+
+# Or run directly without installing globally via uvx
+uvx --from git+https://github.com/Tarik-ys/mcp-diet mcp-diet demo
 ```
 
 ## Quickstart
 
 ```bash
-# Built-in multi-server demo
-node dist/cli.js demo
+# Built-in multi-server demo (also works via: python -m mcp_diet demo)
+mcp-diet demo
 
 # Audit the included bloated example manifest (includes overlap summary)
-node dist/cli.js audit examples/bloated-mcp-tools.json --model claude-sonnet-4
+mcp-diet audit examples/bloated-mcp-tools.json --model claude-sonnet-4
 
 # Diff two manifests and output a PR-ready GitHub Markdown summary
-node dist/cli.js diff examples/bloated-mcp-tools.json examples/bloated-mcp-tools-v2.json --format markdown
+mcp-diet diff examples/bloated-mcp-tools.json examples/bloated-mcp-tools-v2.json --format markdown
 
 # Detect overlapping capabilities across distinct MCP servers
-node dist/cli.js overlap examples/bloated-mcp-tools-v2.json --threshold 0.4
+mcp-diet overlap examples/bloated-mcp-tools-v2.json --threshold 0.4
 
 # Benchmark audit / slim / to-cli latency and savings
-node dist/cli.js bench examples/bloated-mcp-tools.json --iterations 5 --format markdown
+mcp-diet bench examples/bloated-mcp-tools.json --iterations 10 --format markdown
 
 # Preview deterministic schema slimming
-node dist/cli.js slim examples/bloated-mcp-tools.json --dry-run
+mcp-diet slim examples/bloated-mcp-tools.json --dry-run
 
-# Generate a compact CLI wrapper + <150-token skill summary
-node dist/cli.js to-cli examples/bloated-mcp-tools.json --server github --out ./cli-out
+# Generate a compact Python CLI wrapper + <150-token skill summary
+mcp-diet to-cli examples/bloated-mcp-tools.json --server github --out ./cli-out
 
 # Generate a self-contained offline flat-dark HTML report
-node dist/cli.js report examples/bloated-mcp-tools.json --out report.html
+mcp-diet report examples/bloated-mcp-tools.json --out report.html
 
 # Discover local IDE MCP configs (env secrets automatically redacted)
-node dist/cli.js discover
+mcp-diet discover
 ```
 
 ## CLI Reference (10 Commands)
@@ -89,7 +99,7 @@ node dist/cli.js discover
 | `overlap [file]` | Detect overlapping tool capabilities across distinct servers via Jaccard similarity | `--threshold`, `--json`, `--live` |
 | `bench [file]` | Measure `audit`, `slim`, and `to-cli` latency (ms) & monthly cost savings | `--iterations`, `--format`, `--live`, `--out` |
 | `slim [file]` | Deterministically & idempotently compact verbose descriptions & schema bloat | `--out`, `--dry-run`, `--json` |
-| `to-cli [file]` | Generate a Node.js CLI dispatcher stub & `<150`-token skill summary | `--server`, `--out`, `--json` |
+| `to-cli [file]` | Generate a Python CLI dispatcher stub & `<150`-token skill summary | `--server`, `--out`, `--json` |
 | `report [file]` | Generate a self-contained offline dark HTML report (`#09090b` monochrome) | `--out`, `--model`, `--dry-run` |
 | `discover` | Scan standard IDE MCP config locations with automatic secret redaction | `--json` |
 | `demo` | Run an audit against a built-in realistic sample stack | `--json`, `--model` |
@@ -109,11 +119,21 @@ node dist/cli.js discover
 7. `DUPLICATE_TOOL_NAMES` — Duplicate tool name registered across/within servers.
 8. `CLI_CANDIDATE` — High-volume/heavy server suited for a 10–25x smaller CLI wrapper.
 
+## Benchmark (`examples/bloated-mcp-tools.json`, 10 iterations)
+
+| Mode | Tokens / Turn | Savings | Monthly (Uncached) | Monthly (Cached) |
+| --- | ---: | ---: | ---: | ---: |
+| Raw manifest | 2,400 | — | $36.00 | $4.25 |
+| Slimmed | 1,909 | -20.5% | $28.64 | $3.38 |
+| CLI wrapper (6.7x) | 356 | -85.2% | $5.34 | $0.63 |
+
+Latency: `audit` avg `7.527 ms` · `slim` avg `9.153 ms` · `to-cli` avg `4.684 ms` (Python 3.12, Windows).
+
 ## GitHub Action
 
 ```yaml
 - name: Check MCP token budget & diff
-  uses: Tarik-ys/mcp-diet@v0.2.0
+  uses: Tarik-ys/mcp-diet@v1.0.0
   with:
     manifest: examples/bloated-mcp-tools-v2.json
     diff-base: examples/bloated-mcp-tools.json
@@ -127,10 +147,10 @@ When `diff-base` is provided, the Markdown diff summary table is automatically a
 ## Development
 
 ```bash
-npm ci
-npm run typecheck
-npm run build
-npm test
+uv venv .venv --python 3.12
+uv pip install --python .venv/bin/python -e ".[dev]"
+ruff check src tests
+pytest -q
 ```
 
 ## License

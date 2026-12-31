@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-diet"
+version = "1.0.0"
+description = "Pure Python CLI & library to audit, slim, diff, and benchmark MCP server token bloat — zero runtime deps, zero telemetry."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Tarik-ys", email = "tarikyusufsen@gmail.com" }]
+keywords = ["mcp", "model-context-protocol", "tokens", "llm", "audit", "cli", "benchmark"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
+
+[project.urls]
+Homepage = "https://tarik-ys.github.io/mcp-diet/"
+Repository = "https://github.com/Tarik-ys/mcp-diet"
+Issues = "https://github.com/Tarik-ys/mcp-diet/issues"
+
+[project.scripts]
+mcp-diet = "mcp_diet.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

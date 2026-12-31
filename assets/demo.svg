@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="334" viewBox="0 0 960 334" role="img" aria-label="mcp-diet v0.2.0 CLI demo">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="334" viewBox="0 0 960 334" role="img" aria-label="mcp-diet v1.0.0 CLI demo">
   <rect x="0" y="0" width="960" height="334" rx="12" fill="#09090b" stroke="#27272a" stroke-width="1"/>
   <rect x="0" y="0" width="960" height="36" rx="12" fill="#111114"/>
   <line x1="0" y1="36" x2="960" y2="36" stroke="#27272a" stroke-width="1"/>
   <circle cx="20" cy="18" r="5" fill="#3f3f46"/>
   <circle cx="38" cy="18" r="5" fill="#3f3f46"/>
   <circle cx="56" cy="18" r="5" fill="#3f3f46"/>
-  <text x="480" y="22" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">mcp-diet v0.2.0 — diff · overlap · bench</text>
+  <text x="480" y="22" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">mcp-diet v1.0.0 — Python 3.11+ · 0 deps · diff · overlap · bench</text>
   <text x="28" y="68" fill="#f4f4f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">$ mcp-diet diff examples/bloated-mcp-tools.json examples/bloated-mcp-tools-v2.json</text>
   <text x="28" y="96" fill="#e4e4e7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">Tokens/turn: 2,400 -&gt; 896 (-1,504 tok, -62.7%)  |  Grade: C -&gt; A</text>
   <text x="28" y="120" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">Monthly delta: -$22.56 uncached  |  -$2.66 cached  (+2 added, -3 removed, ~8 changed)</text>
@@ -13,6 +13,6 @@
   <text x="28" y="184" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">[80%] github/list_repository_issues &lt;-&gt; gitlab/list_repository_issues  [save ~93 tok]</text>
   <text x="28" y="208" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">[80%] postgres/query_sql &lt;-&gt; sqlite/query_sql  [save ~68 tok]  (161 tok reclaimable)</text>
   <text x="28" y="244" fill="#f4f4f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">$ mcp-diet bench examples/bloated-mcp-tools.json --iterations 10</text>
-  <text x="28" y="272" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">slim: -20.5% (1.9 ms)  |  CLI wrapper: -85.3% / 6.8x (0.9 ms)  |  audit: 1.7 ms</text>
-  <text x="28" y="302" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">10 commands · zero runtime deps · 101 passing tests · 100% offline · MIT</text>
+  <text x="28" y="272" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">slim: -20.5% (9.2 ms)  |  CLI wrapper: -85.2% / 6.7x (4.7 ms)  |  audit: 7.5 ms</text>
+  <text x="28" y="302" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">Python 3.11+ · 10 commands · 0 runtime deps · 112 passing pytest tests · MIT</text>
 </svg>

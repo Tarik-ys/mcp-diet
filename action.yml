@@ -33,17 +33,14 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
+    - name: Setup Python
+      uses: actions/setup-python@v5
       with:
-        node-version: '20'
+        python-version: '3.12'
 
-    - name: Build mcp-diet
+    - name: Install mcp-diet
       shell: bash
-      run: |
-        cd "${{ github.action_path }}"
-        npm ci
-        npm run build
+      run: pip install "${{ github.action_path }}"
 
     - name: Run mcp-diet budget check
       shell: bash
@@ -52,7 +49,7 @@ runs:
         if [ "${{ inputs.json }}" = "true" ]; then
           EXTRA_FLAGS="--json"
         fi
-        node "${{ github.action_path }}/dist/cli.js" check "${{ inputs.manifest }}" --max-tokens "${{ inputs.max-tokens }}" --model "${{ inputs.model }}" ${EXTRA_FLAGS}
+        mcp-diet check "${{ inputs.manifest }}" --max-tokens "${{ inputs.max-tokens }}" --model "${{ inputs.model }}" ${EXTRA_FLAGS}
 
     - name: Run mcp-diet manifest diff summary
       if: inputs.diff-base != ''
@@ -62,7 +59,7 @@ runs:
         if [ -n "${{ inputs.fail-on-regression }}" ]; then
           DIFF_FLAGS="${DIFF_FLAGS} --fail-on-regression ${{ inputs.fail-on-regression }}"
         fi
-        DIFF_OUT="$(node "${{ github.action_path }}/dist/cli.js" diff "${{ inputs.diff-base }}" "${{ inputs.manifest }}" ${DIFF_FLAGS})"
+        DIFF_OUT="$(mcp-diet diff "${{ inputs.diff-base }}" "${{ inputs.manifest }}" ${DIFF_FLAGS})"
         echo "${DIFF_OUT}"
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
           echo "${DIFF_OUT}" >> "${GITHUB_STEP_SUMMARY}"
