@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="310" viewBox="0 0 960 310" role="img" aria-label="mcp-diet CLI demo">
+  <rect x="0" y="0" width="960" height="310" rx="12" fill="#09090b" stroke="#27272a" stroke-width="1"/>
+  <rect x="0" y="0" width="960" height="36" rx="12" fill="#111114"/>
+  <line x1="0" y1="36" x2="960" y2="36" stroke="#27272a" stroke-width="1"/>
+  <circle cx="20" cy="18" r="5" fill="#3f3f46"/>
+  <circle cx="38" cy="18" r="5" fill="#3f3f46"/>
+  <circle cx="56" cy="18" r="5" fill="#3f3f46"/>
+  <text x="480" y="22" text-anchor="middle" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">mcp-diet audit examples/bloated-mcp-tools.json</text>
+  <text x="28" y="70" fill="#f4f4f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">$ mcp-diet audit examples/bloated-mcp-tools.json --model claude-sonnet-4</text>
+  <text x="28" y="102" fill="#e4e4e7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">mcp-diet audit  |  Grade: C  |  Model: Claude Sonnet 4</text>
+  <text x="28" y="122" fill="#52525b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">========================================================================</text>
+  <text x="28" y="146" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">Servers: 4  |  Tools: 11  |  Total: ~1,900 tok/turn (0.95% of 200k ctx)</text>
+  <text x="28" y="170" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">CLI wrapper est.: ~120 tok (93% saved, 10-25x reduction)</text>
+  <text x="28" y="206" fill="#f4f4f5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">$ mcp-diet slim examples/bloated-mcp-tools.json --dry-run</text>
+  <text x="28" y="236" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">[WARNING] OVERSIZED_DESCRIPTION (github/create_pull_request): strip examples</text>
+  <text x="28" y="258" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">[WARNING] DEEP_NESTED_SCHEMA (github/search_code_and_symbols): depth &gt;= 4</text>
+  <text x="28" y="280" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">[WARNING] HUGE_ENUM_LIST (github/search_code_and_symbols): 22 enum values</text>
+</svg>

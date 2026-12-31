@@ -1,0 +1,263 @@
+{
+  "servers": [
+    {
+      "server": "github",
+      "tools": [
+        {
+          "name": "create_pull_request",
+          "description": "This tool allows you to create a brand new pull request in a GitHub repository. Please make sure to verify that both the head branch and base branch exist on the remote before calling this endpoint. You can optionally mark the pull request as a draft or request edits from maintainers. For more information about pull requests, review guidelines, and webhook events, see https://docs.github.com/en/rest/pulls/pulls#create-a-pull-request.\n\nExample:\n```json\n{\n  \"owner\": \"octocat\",\n  \"repo\": \"hello-world\",\n  \"title\": \"Amazing new feature\",\n  \"head\": \"octocat:new-feature\",\n  \"base\": \"main\",\n  \"body\": \"Please pull these awesome changes in!\"\n}\n```",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "type": "string",
+                "title": "Repository Owner",
+                "description": "The account owner of the repository. The name is not case sensitive and can be either a personal GitHub username or an organization slug."
+              },
+              "repo": {
+                "type": "string",
+                "title": "Repository Name",
+                "description": "The name of the repository without the .git extension. The name is not case sensitive."
+              },
+              "title": {
+                "type": "string",
+                "title": "Pull Request Title",
+                "description": "The title of the new pull request. Required unless issue is specified."
+              },
+              "head": {
+                "type": "string",
+                "description": "The name of the branch where your changes are implemented. For cross-repository pull requests in the same network, namespace head with a user like this: username:branch."
+              },
+              "base": {
+                "type": "string",
+                "description": "The name of the branch you want the changes pulled into. This should be an existing branch on the current repository."
+              },
+              "body": {
+                "type": "string",
+                "description": "The full markdown contents of the pull request description including summary, motivation, and testing notes."
+              },
+              "draft": {
+                "type": "boolean",
+                "default": false,
+                "description": "Indicates whether the pull request is a draft."
+              },
+              "maintainer_can_modify": {
+                "type": "boolean",
+                "default": true,
+                "description": "Indicates whether maintainers can modify the pull request."
+              }
+            },
+            "required": ["owner", "repo", "title", "head", "base"]
+          }
+        },
+        {
+          "name": "list_repository_issues",
+          "description": "Use this tool to list issues in a repository. Note: GitHub's REST API considers every pull request an issue, but not every issue is a pull request. Documentation: https://docs.github.com/en/rest/issues/issues#list-repository-issues",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "owner": { "type": "string", "description": "Repository owner username or organization name." },
+              "repo": { "type": "string", "description": "Repository name without the .git extension." },
+              "state": {
+                "type": "string",
+                "enum": ["open", "closed", "all"],
+                "description": "Indicates the state of the issues to return."
+              },
+              "labels": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "A list of comma separated label names to filter issues by."
+              },
+              "sort": {
+                "type": "string",
+                "enum": ["created", "updated", "comments"],
+                "description": "What to sort results by."
+              },
+              "direction": {
+                "type": "string",
+                "enum": ["asc", "desc"],
+                "description": "The direction to sort the results by."
+              },
+              "per_page": {
+                "type": "number",
+                "default": 30,
+                "description": "The number of results per page (maximum 100)."
+              }
+            },
+            "required": ["owner", "repo"]
+          }
+        },
+        {
+          "name": "search_code_and_symbols",
+          "description": "This tool allows the agent to search for code snippets, files, functions, classes, and symbols across GitHub repositories using advanced query qualifiers like language, path, repo, org, and extension. Example: repo:octocat/hello-world language:typescript",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "q": {
+                "type": "string",
+                "description": "The search query string containing search keywords as well as any qualifiers."
+              },
+              "language": {
+                "type": "string",
+                "enum": [
+                  "typescript", "javascript", "python", "go", "rust", "java", "kotlin",
+                  "swift", "c", "cpp", "csharp", "ruby", "php", "scala", "elixir",
+                  "haskell", "clojure", "dart", "shell", "sql", "yaml", "json"
+                ],
+                "description": "Restrict results to a specific programming language."
+              },
+              "filters": {
+                "type": "object",
+                "properties": {
+                  "scope": {
+                    "type": "object",
+                    "properties": {
+                      "paths": {
+                        "type": "object",
+                        "properties": {
+                          "include": { "type": "array", "items": { "type": "string" } },
+                          "exclude": { "type": "array", "items": { "type": "string" } }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "required": ["q"]
+          }
+        }
+      ]
+    },
+    {
+      "server": "playwright",
+      "tools": [
+        {
+          "name": "browser_navigate",
+          "description": "This tool allows you to navigate the active browser page to any fully qualified HTTP or HTTPS URL. Please note that you should always call browser_snapshot afterward to inspect interactive element references before clicking or typing. Usage notes: supports waiting for load, domcontentloaded, networkidle, or commit lifecycle events.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "The full absolute URL to navigate the currently focused browser tab to."
+              },
+              "waitUntil": {
+                "type": "string",
+                "enum": ["load", "domcontentloaded", "networkidle", "commit"],
+                "description": "When to consider navigation succeeded based on browser lifecycle events."
+              },
+              "timeoutMs": {
+                "type": "number",
+                "default": 30000,
+                "description": "Maximum navigation time in milliseconds before failing with a timeout error."
+              }
+            },
+            "required": ["url"]
+          }
+        },
+        {
+          "name": "browser_click",
+          "description": "Use this tool to perform a pointer click on a web page element identified by an accessibility snapshot reference ID.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "ref": { "type": "string", "description": "Exact target element reference from the latest accessibility snapshot." },
+              "element": { "type": "string", "description": "Human-readable element description used to request permission." },
+              "doubleClick": { "type": "boolean", "default": false },
+              "button": { "type": "string", "enum": ["left", "right", "middle"] }
+            },
+            "required": ["ref"]
+          }
+        },
+        {
+          "name": "browser_type",
+          "description": "Use this tool to type text into an editable DOM element on the currently active page and optionally press Enter to submit the form.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "ref": { "type": "string", "description": "Exact target element reference from the latest snapshot." },
+              "text": { "type": "string", "description": "The literal text string to type into the focused input element." },
+              "submit": { "type": "boolean", "default": false, "description": "Whether to press Enter after typing." },
+              "slowly": { "type": "boolean", "default": false, "description": "Type one character at a time to trigger key handlers." }
+            },
+            "required": ["ref", "text"]
+          }
+        }
+      ]
+    },
+    {
+      "server": "postgres",
+      "tools": [
+        {
+          "name": "query_sql",
+          "description": "This tool allows you to execute a read-only SQL SELECT query against the connected PostgreSQL database. Make sure to limit result sets with LIMIT clauses so responses do not overflow context windows. Example: SELECT id, email FROM users LIMIT 20;",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "sql": {
+                "type": "string",
+                "description": "A valid PostgreSQL SELECT statement to execute inside a read-only transaction."
+              },
+              "params": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Optional positional query parameter values bound to $1, $2, etc."
+              }
+            },
+            "required": ["sql"]
+          }
+        },
+        {
+          "name": "describe_table",
+          "description": "Use this tool to inspect columns, data types, nullability, default expressions, primary keys, and foreign key indexes for a PostgreSQL table.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "schema": { "type": "string", "default": "public" },
+              "table": { "type": "string", "description": "Table name to inspect." }
+            },
+            "required": ["table"]
+          }
+        },
+        {
+          "name": "explain_raw_payload",
+          "description": "Inspect an arbitrary JSON payload for query plan optimization.",
+          "inputSchema": {
+            "type": "object"
+          }
+        }
+      ]
+    },
+    {
+      "server": "slack",
+      "tools": [
+        {
+          "name": "post_channel_message",
+          "description": "This tool allows you to post a message with optional Block Kit layout blocks, thread timestamp, and link unfurling settings to a Slack channel or direct message conversation. Documentation: https://api.slack.com/methods/chat.postMessage",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "channel": { "type": "string", "description": "Channel ID such as C1234567890." },
+              "text": { "type": "string", "description": "Plain-text fallback message or markdown body." },
+              "thread_ts": { "type": "string", "description": "Timestamp of parent message to reply in thread." },
+              "unfurl_links": { "type": "boolean", "default": false }
+            },
+            "required": ["channel", "text"]
+          }
+        },
+        {
+          "name": "list_channels",
+          "description": "Use this tool to list public and private Slack channels available to the authenticated bot token.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "types": { "type": "string", "default": "public_channel,private_channel" },
+              "limit": { "type": "number", "default": 100 }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

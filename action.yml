@@ -1,0 +1,47 @@
+name: 'mcp-diet Token Budget Check'
+description: 'Audit and enforce a token budget on Model Context Protocol (MCP) tool definitions in CI.'
+author: 'Tarik-ys'
+branding:
+  icon: 'shield'
+  color: 'gray-dark'
+
+inputs:
+  manifest:
+    description: 'Path to MCP tools/list JSON or multi-server manifest.'
+    required: true
+  max-tokens:
+    description: 'Maximum allowed tokens per turn before failing the check.'
+    required: true
+    default: '3000'
+  model:
+    description: 'Target LLM pricing model ID (claude-sonnet-4, claude-opus-4, gpt-4o, o3, gemini-2.5-pro, gemini-2.5-flash).'
+    required: false
+    default: 'claude-sonnet-4'
+  json:
+    description: 'Emit JSON output instead of terminal table.'
+    required: false
+    default: 'false'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Build mcp-diet
+      shell: bash
+      run: |
+        cd "${{ github.action_path }}"
+        npm ci
+        npm run build
+
+    - name: Run mcp-diet budget check
+      shell: bash
+      run: |
+        EXTRA_FLAGS=""
+        if [ "${{ inputs.json }}" = "true" ]; then
+          EXTRA_FLAGS="--json"
+        fi
+        node "${{ github.action_path }}/dist/cli.js" check "${{ inputs.manifest }}" --max-tokens "${{ inputs.max-tokens }}" --model "${{ inputs.model }}" ${EXTRA_FLAGS}

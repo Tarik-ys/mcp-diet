@@ -1,0 +1,24 @@
+name: Bug Report
+description: Report a bug or inaccurate token/audit result in mcp-diet.
+labels: ['bug']
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Description
+      description: What happened and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction
+      description: Command and sample MCP tool JSON (remove all secrets first!).
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: Node v22.x, Windows/macOS/Linux, mcp-diet v0.1.0
