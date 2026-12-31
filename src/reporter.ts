@@ -43,6 +43,12 @@ export function renderTerminalReport(report: AuditReport): string {
     `CLI wrapper est.: ${report.cliSavingsEstimate.estimatedTokensMin.toLocaleString()}-${report.cliSavingsEstimate.estimatedTokensMax.toLocaleString()} tok (${report.cliSavingsEstimate.percentSavedMin}-${report.cliSavingsEstimate.percentSavedMax}% saved, 10-25x)`,
   );
 
+  if (report.overlap && report.overlap.overlapCount > 0) {
+    lines.push(
+      `Capability overlap: ${report.overlap.overlapCount} pair(s) across ${report.overlap.overlappingServerPairs.join(', ')} (~${report.overlap.estimatedReclaimableTokens.toLocaleString()} tok reclaimable)`,
+    );
+  }
+
   if (report.maxTokens !== undefined) {
     const status = report.totalTokens <= report.maxTokens ? 'PASS' : 'FAIL';
     lines.push(`Budget gate: ${status} (${report.totalTokens.toLocaleString()} / ${report.maxTokens.toLocaleString()} max tokens)`);

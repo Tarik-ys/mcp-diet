@@ -3,6 +3,20 @@ export type { AnalyzeOptions } from './analyzer.js';
 
 export { generateCliWrapper } from './cli-generator.js';
 
+export { runBenchmark, renderBenchMarkdown, renderBenchTerminal } from './bench.js';
+export type { BenchOptions } from './bench.js';
+
+export { diffManifests, renderDiffMarkdown, renderDiffTerminal } from './diff.js';
+export type { DiffOptions } from './diff.js';
+
+export {
+  DEFAULT_OVERLAP_THRESHOLD,
+  computeJaccardSimilarity,
+  detectOverlap,
+  extractCapabilityTokens,
+  renderOverlapTerminal,
+} from './overlap.js';
+
 export {
   REDACTED_VALUE,
   discoverMcpConfigs,
@@ -48,8 +62,11 @@ export {
 
 export type {
   AuditReport,
+  BenchLatencyStats,
+  BenchReport,
   CostBreakdown,
   DietGrade,
+  DiffReport,
   DiscoveredConfig,
   Finding,
   GeneratedCliOutput,
@@ -59,10 +76,13 @@ export type {
   McpServerTools,
   McpTool,
   ModelPricing,
+  OverlapPair,
+  OverlapReport,
   RuleId,
   ServerAudit,
   Severity,
   SlimChange,
   SlimResult,
   ToolAudit,
+  ToolDiffEntry,
 } from './types.js';

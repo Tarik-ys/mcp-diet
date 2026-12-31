@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>mcp-diet — MCP Token Bloat Auditor &amp; Simulator</title>
-<meta name="description" content="Audit, slim, and benchmark Model Context Protocol (MCP) server token bloat across AI coding IDEs. Zero runtime deps, zero telemetry." />
+<title>mcp-diet — MCP Token Bloat Auditor, Diff &amp; Simulator</title>
+<meta name="description" content="Audit, slim, diff, overlap-detect, and benchmark Model Context Protocol (MCP) server token bloat across AI coding IDEs. Zero runtime deps, zero telemetry." />
 <style>
   :root {
     color-scheme: dark;
@@ -20,7 +20,7 @@
     --ok: #4ade80;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5; overflow-x: hidden; }
   a { color: var(--text); text-decoration: none; }
   a:hover { text-decoration: underline; }
   code, pre, textarea, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
@@ -28,7 +28,7 @@
   nav { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
   .pill { font-size: 11px; color: var(--muted); border: 1px solid var(--border); background: var(--surface); padding: 2px 8px; border-radius: 999px; }
-  .nav-right { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+  .nav-right { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
   .lang-btn { background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
   .lang-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
   .hero { padding: 36px 0 28px; border-bottom: 1px solid var(--border); }
@@ -40,42 +40,51 @@
   .btn-primary { background: var(--text); color: var(--bg); border-color: var(--text); }
   .btn-primary:hover { opacity: 0.92; }
   h2 { font-size: 18px; margin: 32px 0 12px; letter-spacing: -0.02em; }
+  .tabs { display: flex; gap: 8px; margin: 28px 0 14px; flex-wrap: wrap; }
+  .tab-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .tab-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
   .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .presets { display: flex; flex-wrap: wrap; gap: 6px; }
   .preset-btn { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font-size: 12px; cursor: pointer; }
   .preset-btn.active { color: var(--text); border-color: var(--text); background: #202026; }
-  select { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+  select, input[type="number"] { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
   textarea { width: 100%; min-height: 190px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 12px; resize: vertical; }
   .sim-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
   .err-msg { color: var(--err); font-size: 12px; margin-left: 4px; }
   .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 18px; }
-  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; min-width: 0; }
   .card-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
   .card-val { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .card-sub { font-size: 11px; color: var(--subtle); margin-top: 2px; }
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
   @media (max-width: 780px) { .split { grid-template-columns: 1fr; } }
-  .bar-row { display: grid; grid-template-columns: 140px 1fr 68px; gap: 10px; align-items: center; font-size: 12px; margin: 8px 0; }
+  .bar-row { display: grid; grid-template-columns: 120px 1fr 68px; gap: 10px; align-items: center; font-size: 12px; margin: 8px 0; }
   .bar-track { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
   .bar-fill { height: 100%; background: var(--text); }
-  .finding { border-top: 1px solid var(--border); padding: 8px 0; font-size: 12px; }
+  .finding { border-top: 1px solid var(--border); padding: 8px 0; font-size: 12px; word-break: break-word; }
   .finding:first-child { border-top: none; }
   .badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-right: 6px; border: 1px solid var(--border); }
   .badge-error { color: var(--err); border-color: #7f1d1d; }
   .badge-warning { color: var(--warn); border-color: #78350f; }
   .badge-info { color: var(--muted); }
+  .badge-ok { color: var(--ok); border-color: #14532d; }
   .diff-box { display: none; margin-top: 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
   .diff-box.show { display: block; }
-  .diff-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 8px; }
+  .diff-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
   .saved-tag { color: var(--ok); font-weight: 700; }
+  .pos-delta { color: var(--err); font-weight: 700; }
+  .neg-delta { color: var(--ok); font-weight: 700; }
   pre { margin: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 12px; color: #e4e4e7; }
   .cmd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  @media (max-width: 720px) { .cmd-grid { grid-template-columns: 1fr; } }
-  .cmd-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .cmd-text { font-size: 12px; white-space: nowrap; }
+  @media (max-width: 780px) { .cmd-grid { grid-template-columns: 1fr; } }
+  .cmd-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; }
+  .cmd-text { font-size: 12px; overflow-x: auto; white-space: nowrap; }
   .copy-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
-  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; font-size: 13px; }
+  .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
   th { color: var(--muted); font-weight: 500; font-size: 12px; }
   tr:last-child td { border-bottom: none; }
@@ -87,7 +96,7 @@
   <nav>
     <div class="brand">
       <span>mcp-diet</span>
-      <span class="pill">v0.1.0 &#183; ZERO DEPS</span>
+      <span class="pill">v0.2.0 &#183; ZERO DEPS</span>
     </div>
     <div class="nav-right">
       <a href="https://tarik-ys.github.io/Tarik-ys/">&#8592; Tarik-ys</a>
@@ -99,90 +108,149 @@
 
   <section class="hero">
     <h1 data-i18n="heroTitle">Stop paying a hidden token tax on every turn.</h1>
-    <p class="lead" data-i18n="heroLead">Audit, slim, and benchmark Model Context Protocol (MCP) tool schemas across Claude Code, Cursor, VS Code, Windsurf, and Antigravity. 100% offline in your browser or terminal.</p>
+    <p class="lead" data-i18n="heroLead">Audit, slim, diff, overlap-detect, and benchmark Model Context Protocol (MCP) tool schemas across Claude Code, Cursor, VS Code, Windsurf, and Antigravity. 100% offline in your browser or terminal.</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="#simulator" data-i18n="ctaSim">Open Simulator</a>
+      <a class="btn btn-primary" href="#workspace" data-i18n="ctaSim">Open Simulator</a>
       <a class="btn" href="https://github.com/Tarik-ys/mcp-diet" data-i18n="ctaRepo">View Repository</a>
-      <a class="btn" href="https://github.com/Tarik-ys/mcp-diet/releases/tag/v0.1.0">Release v0.1.0</a>
+      <a class="btn" href="https://github.com/Tarik-ys/mcp-diet/releases/tag/v0.2.0">Release v0.2.0</a>
     </div>
   </section>
 
-  <h2 id="simulator" data-i18n="simTitle">Live Client-Side MCP Token &amp; Cost Simulator</h2>
-  <div class="panel">
-    <div class="controls">
-      <div class="presets">
-        <button class="preset-btn active" onclick="loadPreset('stack', this)" data-i18n="pStack">Bloated Multi-Server</button>
-        <button class="preset-btn" onclick="loadPreset('github', this)">GitHub MCP</button>
-        <button class="preset-btn" onclick="loadPreset('playwright', this)">Playwright MCP</button>
-        <button class="preset-btn" onclick="loadPreset('postgres', this)">Postgres MCP</button>
+  <div class="tabs" id="workspace">
+    <button class="tab-btn active" id="tab-sim-btn" onclick="switchTab('sim')" data-i18n="tabSim">Token &amp; Cost Simulator</button>
+    <button class="tab-btn" id="tab-diff-btn" onclick="switchTab('diff')" data-i18n="tabDiff">Before / After Diff &amp; Overlap</button>
+  </div>
+
+  <div class="tab-pane active" id="pane-sim">
+    <div class="panel">
+      <div class="controls">
+        <div class="presets">
+          <button class="preset-btn active" onclick="loadPreset('stack', this)" data-i18n="pStack">Bloated Multi-Server</button>
+          <button class="preset-btn" onclick="loadPreset('github', this)">GitHub MCP</button>
+          <button class="preset-btn" onclick="loadPreset('playwright', this)">Playwright MCP</button>
+          <button class="preset-btn" onclick="loadPreset('postgres', this)">Postgres MCP</button>
+        </div>
+        <div>
+          <select id="model-select" onchange="runAudit()">
+            <option value="claude-sonnet-4">Claude Sonnet 4 (200k &#183; $3/$0.30)</option>
+            <option value="claude-opus-4">Claude Opus 4 (200k &#183; $15/$1.50)</option>
+            <option value="gpt-4o">GPT-4o (128k &#183; $2.50/$1.25)</option>
+            <option value="o3">OpenAI o3 (200k &#183; $2/$0.50)</option>
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro (1M &#183; $1.25/$0.31)</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash (1M &#183; $0.30/$0.075)</option>
+          </select>
+        </div>
       </div>
-      <div>
-        <select id="model-select" onchange="runAudit()">
-          <option value="claude-sonnet-4">Claude Sonnet 4 (200k &#183; $3/$0.30)</option>
-          <option value="claude-opus-4">Claude Opus 4 (200k &#183; $15/$1.50)</option>
-          <option value="gpt-4o">GPT-4o (128k &#183; $2.50/$1.25)</option>
-          <option value="o3">OpenAI o3 (200k &#183; $2/$0.50)</option>
-          <option value="gemini-2.5-pro">Gemini 2.5 Pro (1M &#183; $1.25/$0.31)</option>
-          <option value="gemini-2.5-flash">Gemini 2.5 Flash (1M &#183; $0.30/$0.075)</option>
-        </select>
+
+      <textarea id="json-input" spellcheck="false" aria-label="MCP tools/list JSON input"></textarea>
+      <div class="sim-actions">
+        <button class="btn btn-primary" onclick="runAudit()" data-i18n="btnAnalyze">Analyze Tokens</button>
+        <button class="btn" onclick="runSlim()" data-i18n="btnSlim">Slim Schema (Before / After)</button>
+        <span id="err-msg" class="err-msg"></span>
+      </div>
+
+      <div class="metrics">
+        <div class="card"><div class="card-label" data-i18n="mGrade">Diet Grade</div><div class="card-val" id="m-grade">—</div><div class="card-sub" id="m-tools">0 tools</div></div>
+        <div class="card"><div class="card-label" data-i18n="mTokens">Tokens / Turn</div><div class="card-val" id="m-tokens">0</div><div class="card-sub" id="m-ctx">0% ctx</div></div>
+        <div class="card"><div class="card-label" data-i18n="mMonthly">Monthly (Cached)</div><div class="card-val" id="m-cached">$0.00</div><div class="card-sub" id="m-uncached">Uncached: $0.00</div></div>
+        <div class="card"><div class="card-label" data-i18n="mCli">CLI Wrapper Est.</div><div class="card-val" id="m-cli">0 tok</div><div class="card-sub" data-i18n="mCliSub">~10&#8211;25x smaller</div></div>
+      </div>
+
+      <div class="split">
+        <div class="card">
+          <div class="card-label" data-i18n="barTitle">Server Token Breakdown</div>
+          <div id="server-bars" style="margin-top:8px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-label" data-i18n="findTitle">Anti-Pattern Findings</div>
+          <div id="findings-list" style="margin-top:8px; max-height:220px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <div class="diff-box" id="diff-box">
+        <div class="diff-head">
+          <span data-i18n="slimResult">Deterministic Slimmer Result (idempotent)</span>
+          <span class="saved-tag" id="slim-stats"></span>
+        </div>
+        <pre id="slim-preview"></pre>
       </div>
     </div>
+  </div>
 
-    <textarea id="json-input" spellcheck="false" aria-label="MCP tools/list JSON input"></textarea>
-    <div class="sim-actions">
-      <button class="btn btn-primary" onclick="runAudit()" data-i18n="btnAnalyze">Analyze Tokens</button>
-      <button class="btn" onclick="runSlim()" data-i18n="btnSlim">Slim Schema (Before / After)</button>
-      <span id="err-msg" class="err-msg"></span>
-    </div>
-
-    <div class="metrics">
-      <div class="card"><div class="card-label" data-i18n="mGrade">Diet Grade</div><div class="card-val" id="m-grade">—</div><div class="card-sub" id="m-tools">0 tools</div></div>
-      <div class="card"><div class="card-label" data-i18n="mTokens">Tokens / Turn</div><div class="card-val" id="m-tokens">0</div><div class="card-sub" id="m-ctx">0% ctx</div></div>
-      <div class="card"><div class="card-label" data-i18n="mMonthly">Monthly (Cached)</div><div class="card-val" id="m-cached">$0.00</div><div class="card-sub" id="m-uncached">Uncached: $0.00</div></div>
-      <div class="card"><div class="card-label" data-i18n="mCli">CLI Wrapper Est.</div><div class="card-val" id="m-cli">0 tok</div><div class="card-sub" data-i18n="mCliSub">~10&#8211;25x smaller</div></div>
-    </div>
-
-    <div class="split">
-      <div class="card">
-        <div class="card-label" data-i18n="barTitle">Server Token Breakdown</div>
-        <div id="server-bars" style="margin-top:8px;"></div>
+  <div class="tab-pane" id="pane-diff">
+    <div class="panel">
+      <div class="controls">
+        <div class="presets">
+          <button class="preset-btn active" onclick="loadDiffPreset()" data-i18n="dPreset">Load Example Diff (v1 &#8594; v2)</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);">
+          <label for="overlap-threshold" data-i18n="dThresh">Overlap threshold:</label>
+          <input id="overlap-threshold" type="number" min="0" max="1" step="0.05" value="0.4" style="width:74px;" onchange="runDiffAndOverlap()" />
+        </div>
       </div>
-      <div class="card">
-        <div class="card-label" data-i18n="findTitle">Anti-Pattern Findings</div>
-        <div id="findings-list" style="margin-top:8px; max-height:220px; overflow-y:auto;"></div>
-      </div>
-    </div>
 
-    <div class="diff-box" id="diff-box">
-      <div class="diff-head">
-        <span data-i18n="slimResult">Deterministic Slimmer Result (idempotent)</span>
-        <span class="saved-tag" id="slim-stats"></span>
+      <div class="split" style="margin-top:0;">
+        <div>
+          <div class="card-label" style="margin-bottom:6px;" data-i18n="dBefore">Before Manifest (JSON)</div>
+          <textarea id="diff-before" spellcheck="false" aria-label="Before MCP manifest JSON"></textarea>
+        </div>
+        <div>
+          <div class="card-label" style="margin-bottom:6px;" data-i18n="dAfter">After Manifest (JSON)</div>
+          <textarea id="diff-after" spellcheck="false" aria-label="After MCP manifest JSON"></textarea>
+        </div>
       </div>
-      <pre id="slim-preview"></pre>
+
+      <div class="sim-actions">
+        <button class="btn btn-primary" onclick="runDiffAndOverlap()" data-i18n="btnDiff">Compute Diff &amp; Overlap</button>
+        <span id="diff-err" class="err-msg"></span>
+      </div>
+
+      <div class="metrics">
+        <div class="card"><div class="card-label" data-i18n="dDelta">Net Token Delta</div><div class="card-val" id="d-delta">0</div><div class="card-sub" id="d-pct">0%</div></div>
+        <div class="card"><div class="card-label" data-i18n="dCounts">Tool Changes</div><div class="card-val" id="d-counts">+0 / -0 / ~0</div><div class="card-sub" id="d-unchanged">0 unchanged</div></div>
+        <div class="card"><div class="card-label" data-i18n="dCost">Monthly Cost Delta</div><div class="card-val" id="d-cost">$0.00</div><div class="card-sub" id="d-cost-unc">Uncached: $0.00</div></div>
+        <div class="card"><div class="card-label" data-i18n="dOverlap">Overlap Pairs</div><div class="card-val" id="d-overlap">0</div><div class="card-sub" id="d-reclaim">0 tok reclaimable</div></div>
+      </div>
+
+      <div class="split">
+        <div class="card">
+          <div class="card-label" style="margin-bottom:8px;" data-i18n="dTableTitle">Per-Tool Token Delta</div>
+          <div id="diff-list" style="max-height:240px;overflow-y:auto;"></div>
+        </div>
+        <div class="card">
+          <div class="card-label" style="margin-bottom:8px;" data-i18n="dOvTitle">Cross-Server Capability Overlaps (After)</div>
+          <div id="overlap-list" style="max-height:240px;overflow-y:auto;"></div>
+        </div>
+      </div>
     </div>
   </div>
 
   <h2 data-i18n="qsTitle">Quickstart</h2>
   <div class="cmd-grid">
-    <div class="cmd-card"><code class="cmd-text">npx mcp-diet demo</code><button class="copy-btn" onclick="copyText('npx mcp-diet demo', this)">Copy</button></div>
-    <div class="cmd-card"><code class="cmd-text">npx mcp-diet audit examples/bloated-mcp-tools.json</code><button class="copy-btn" onclick="copyText('npx mcp-diet audit examples/bloated-mcp-tools.json', this)">Copy</button></div>
-    <div class="cmd-card"><code class="cmd-text">npx mcp-diet slim tools.json --out slim.json</code><button class="copy-btn" onclick="copyText('npx mcp-diet slim tools.json --out slim.json', this)">Copy</button></div>
-    <div class="cmd-card"><code class="cmd-text">npx mcp-diet to-cli tools.json --out ./cli</code><button class="copy-btn" onclick="copyText('npx mcp-diet to-cli tools.json --out ./cli', this)">Copy</button></div>
+    <div class="cmd-card"><code class="cmd-text">node dist/cli.js diff examples/bloated-mcp-tools.json examples/bloated-mcp-tools-v2.json</code><button class="copy-btn" onclick="copyText('node dist/cli.js diff examples/bloated-mcp-tools.json examples/bloated-mcp-tools-v2.json', this)">Copy</button></div>
+    <div class="cmd-card"><code class="cmd-text">node dist/cli.js overlap examples/bloated-mcp-tools-v2.json --threshold 0.4</code><button class="copy-btn" onclick="copyText('node dist/cli.js overlap examples/bloated-mcp-tools-v2.json --threshold 0.4', this)">Copy</button></div>
+    <div class="cmd-card"><code class="cmd-text">node dist/cli.js bench examples/bloated-mcp-tools.json --iterations 5</code><button class="copy-btn" onclick="copyText('node dist/cli.js bench examples/bloated-mcp-tools.json --iterations 5', this)">Copy</button></div>
+    <div class="cmd-card"><code class="cmd-text">node dist/cli.js audit examples/bloated-mcp-tools.json</code><button class="copy-btn" onclick="copyText('node dist/cli.js audit examples/bloated-mcp-tools.json', this)">Copy</button></div>
   </div>
 
-  <h2 data-i18n="cliTitle">CLI Reference</h2>
-  <table>
-    <thead><tr><th data-i18n="thCmd">Command</th><th data-i18n="thDesc">Description</th><th data-i18n="thFlags">Key Flags</th></tr></thead>
-    <tbody>
-      <tr><td class="mono">audit [file]</td><td data-i18n="cAudit">Token breakdown, 8 anti-pattern rules, grade &amp; cost estimate</td><td class="mono">--json --live --model</td></tr>
-      <tr><td class="mono">check [file]</td><td data-i18n="cCheck">CI budget gate — exits 1 when total tokens exceed threshold</td><td class="mono">--max-tokens --json</td></tr>
-      <tr><td class="mono">slim [file]</td><td data-i18n="cSlim">Deterministic, idempotent description &amp; schema compaction</td><td class="mono">--out --dry-run --json</td></tr>
-      <tr><td class="mono">to-cli [file]</td><td data-i18n="cToCli">Generate Node.js CLI stub + &lt;150-token skill summary</td><td class="mono">--server --out --json</td></tr>
-      <tr><td class="mono">report [file]</td><td data-i18n="cReport">Write self-contained offline flat-dark HTML audit report</td><td class="mono">--out --model --dry-run</td></tr>
-      <tr><td class="mono">discover</td><td data-i18n="cDiscover">Scan IDE MCP configs with automatic secret redaction</td><td class="mono">--json</td></tr>
-      <tr><td class="mono">demo</td><td data-i18n="cDemo">Audit built-in realistic sample multi-server stack</td><td class="mono">--json --model</td></tr>
-    </tbody>
-  </table>
+  <h2 data-i18n="cliTitle">CLI Reference (10 Commands)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th data-i18n="thCmd">Command</th><th data-i18n="thDesc">Description</th><th data-i18n="thFlags">Key Flags</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">audit [file]</td><td data-i18n="cAudit">Token breakdown, 8 anti-pattern rules, grade, overlap &amp; cost estimate</td><td class="mono">--json --live --model</td></tr>
+        <tr><td class="mono">check [file]</td><td data-i18n="cCheck">CI budget gate — exits 1 when total tokens exceed threshold</td><td class="mono">--max-tokens --json</td></tr>
+        <tr><td class="mono">diff &lt;a&gt; &lt;b&gt;</td><td data-i18n="cDiff">Manifest diff with +/- token deltas, findings diff &amp; PR regression gate</td><td class="mono">--format --fail-on-regression</td></tr>
+        <tr><td class="mono">overlap [file]</td><td data-i18n="cOverlap">Detect overlapping tool capabilities across distinct MCP servers</td><td class="mono">--threshold --json</td></tr>
+        <tr><td class="mono">bench [file]</td><td data-i18n="cBench">Benchmark audit/slim/CLI-wrapper latency (ms) &amp; monthly savings</td><td class="mono">--iterations --format --live</td></tr>
+        <tr><td class="mono">slim [file]</td><td data-i18n="cSlim">Deterministic, idempotent description &amp; schema compaction</td><td class="mono">--out --dry-run --json</td></tr>
+        <tr><td class="mono">to-cli [file]</td><td data-i18n="cToCli">Generate Node.js CLI stub + &lt;150-token skill summary</td><td class="mono">--server --out --json</td></tr>
+        <tr><td class="mono">report [file]</td><td data-i18n="cReport">Write self-contained offline flat-dark HTML audit report</td><td class="mono">--out --model --dry-run</td></tr>
+        <tr><td class="mono">discover</td><td data-i18n="cDiscover">Scan IDE MCP configs with automatic secret redaction</td><td class="mono">--json</td></tr>
+        <tr><td class="mono">demo</td><td data-i18n="cDemo">Audit built-in realistic sample multi-server stack</td><td class="mono">--json --model</td></tr>
+      </tbody>
+    </table>
+  </div>
 
   <footer>
     <span>MIT License &#169; 2026 Tarik-ys</span>
@@ -199,6 +267,8 @@ const MODELS = {
   'gemini-2.5-pro': { ctx: 1000000, in1M: 1.25, cache1M: 0.31 },
   'gemini-2.5-flash': { ctx: 1000000, in1M: 0.3, cache1M: 0.075 }
 };
+
+const STOP = new Set(['a','an','the','and','or','for','to','of','in','on','at','by','with','from','this','that','is','are','be','as','it','you','your','user','agent','tool','allows','use','using','can','will','should','all','any','new','given','please','make','sure','note','example','api','mcp','server','json','object','string','number','boolean','optional','required']);
 
 const PRESETS = {
   github: {
@@ -222,16 +292,16 @@ const PRESETS = {
           }
         },
         {
-          name: 'search_code_and_symbols',
-          description: 'Use this tool to search code snippets, functions, and symbols across GitHub repositories with qualifiers. Example: repo:octocat/hello language:typescript',
+          name: 'list_repository_issues',
+          description: 'Use this tool to list open or closed issues in a GitHub repository with optional label filters.',
           inputSchema: {
             type: 'object',
             properties: {
-              q: { type: 'string', description: 'Search query string with qualifiers.' },
-              language: { type: 'string', enum: ['typescript','javascript','python','go','rust','java','kotlin','swift','c','cpp','csharp','ruby','php','scala','elixir','haskell','sql','yaml'] },
-              filters: { type: 'object', properties: { scope: { type: 'object', properties: { paths: { type: 'object', properties: { include: { type: 'array', items: { type: 'string' } } } } } } } }
+              owner: { type: 'string', description: 'Repository owner.' },
+              repo: { type: 'string', description: 'Repository name.' },
+              state: { type: 'string', enum: ['open','closed','all'] }
             },
-            required: ['q']
+            required: ['owner','repo']
           }
         }
       ]
@@ -285,11 +355,6 @@ const PRESETS = {
             },
             required: ['sql']
           }
-        },
-        {
-          name: 'explain_raw_payload',
-          description: 'Inspect an arbitrary JSON payload for query plan optimization.',
-          inputSchema: { type: 'object' }
         }
       ]
     }]
@@ -297,13 +362,89 @@ const PRESETS = {
 };
 PRESETS.stack = { servers: [...PRESETS.github.servers, ...PRESETS.playwright.servers, ...PRESETS.postgres.servers] };
 
+const DIFF_AFTER_PRESET = {
+  servers: [
+    {
+      server: 'github',
+      tools: [
+        {
+          name: 'create_pull_request',
+          description: 'Create a pull request in a GitHub repository. Verify head and base branches exist.',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              owner: { type: 'string', description: 'Repository owner.' },
+              repo: { type: 'string', description: 'Repository name.' },
+              title: { type: 'string', description: 'PR title.' },
+              head: { type: 'string', description: 'Source branch.' },
+              base: { type: 'string', description: 'Target branch.' }
+            },
+            required: ['owner','repo','title','head','base']
+          }
+        },
+        {
+          name: 'list_repository_issues',
+          description: 'List open or closed issues in a GitHub repository with optional label filters.',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              owner: { type: 'string' },
+              repo: { type: 'string' },
+              state: { type: 'string', enum: ['open','closed','all'] }
+            },
+            required: ['owner','repo']
+          }
+        }
+      ]
+    },
+    {
+      server: 'gitlab',
+      tools: [
+        {
+          name: 'list_repository_issues',
+          description: 'List open or closed issues in a GitLab repository with optional label filters.',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              project: { type: 'string' },
+              state: { type: 'string', enum: ['open','closed','all'] }
+            },
+            required: ['project']
+          }
+        }
+      ]
+    },
+    {
+      server: 'postgres',
+      tools: [
+        {
+          name: 'query_sql',
+          description: 'Execute a read-only SQL SELECT query against PostgreSQL.',
+          inputSchema: { type: 'object', properties: { sql: { type: 'string' } }, required: ['sql'] }
+        }
+      ]
+    },
+    {
+      server: 'sqlite',
+      tools: [
+        {
+          name: 'query_sql',
+          description: 'Execute a read-only SQL SELECT query against SQLite.',
+          inputSchema: { type: 'object', properties: { sql: { type: 'string' } }, required: ['sql'] }
+        }
+      ]
+    }
+  ]
+};
+
 const I18N = {
   en: {
     heroTitle: 'Stop paying a hidden token tax on every turn.',
-    heroLead: 'Audit, slim, and benchmark Model Context Protocol (MCP) tool schemas across Claude Code, Cursor, VS Code, Windsurf, and Antigravity. 100% offline in your browser or terminal.',
+    heroLead: 'Audit, slim, diff, overlap-detect, and benchmark Model Context Protocol (MCP) tool schemas across Claude Code, Cursor, VS Code, Windsurf, and Antigravity. 100% offline in your browser or terminal.',
     ctaSim: 'Open Simulator',
     ctaRepo: 'View Repository',
-    simTitle: 'Live Client-Side MCP Token & Cost Simulator',
+    tabSim: 'Token & Cost Simulator',
+    tabDiff: 'Before / After Diff & Overlap',
     pStack: 'Bloated Multi-Server',
     btnAnalyze: 'Analyze Tokens',
     btnSlim: 'Slim Schema (Before / After)',
@@ -315,11 +456,25 @@ const I18N = {
     barTitle: 'Server Token Breakdown',
     findTitle: 'Anti-Pattern Findings',
     slimResult: 'Deterministic Slimmer Result (idempotent)',
+    dPreset: 'Load Example Diff (v1 → v2)',
+    dThresh: 'Overlap threshold:',
+    dBefore: 'Before Manifest (JSON)',
+    dAfter: 'After Manifest (JSON)',
+    btnDiff: 'Compute Diff & Overlap',
+    dDelta: 'Net Token Delta',
+    dCounts: 'Tool Changes',
+    dCost: 'Monthly Cost Delta',
+    dOverlap: 'Overlap Pairs',
+    dTableTitle: 'Per-Tool Token Delta',
+    dOvTitle: 'Cross-Server Capability Overlaps (After)',
     qsTitle: 'Quickstart',
-    cliTitle: 'CLI Reference',
+    cliTitle: 'CLI Reference (10 Commands)',
     thCmd: 'Command', thDesc: 'Description', thFlags: 'Key Flags',
-    cAudit: 'Token breakdown, 8 anti-pattern rules, grade & cost estimate',
+    cAudit: 'Token breakdown, 8 anti-pattern rules, grade, overlap & cost estimate',
     cCheck: 'CI budget gate — exits 1 when total tokens exceed threshold',
+    cDiff: 'Manifest diff with +/- token deltas, findings diff & PR regression gate',
+    cOverlap: 'Detect overlapping tool capabilities across distinct MCP servers',
+    cBench: 'Benchmark audit/slim/CLI-wrapper latency (ms) & monthly savings',
     cSlim: 'Deterministic, idempotent description & schema compaction',
     cToCli: 'Generate Node.js CLI stub + <150-token skill summary',
     cReport: 'Write self-contained offline flat-dark HTML audit report',
@@ -328,10 +483,11 @@ const I18N = {
   },
   tr: {
     heroTitle: 'Her turda gizli token vergisi ödemeyi bırakın.',
-    heroLead: 'Claude Code, Cursor, VS Code, Windsurf ve Antigravity üzerindeki MCP araç şemalarını denetleyin, küçültün ve karşılaştırın. Tarayıcıda veya terminalde %100 çevrimdışı.',
+    heroLead: 'Claude Code, Cursor, VS Code, Windsurf ve Antigravity üzerindeki MCP araç şemalarını denetleyin, küçültün, karşılaştırın, çakışmaları bulun ve ölçün. %100 çevrimdışı.',
     ctaSim: 'Simülatörü Aç',
     ctaRepo: 'Repoyu Gör',
-    simTitle: 'Canlı İstemci Taraflı MCP Token ve Maliyet Simülatörü',
+    tabSim: 'Token ve Maliyet Simülatörü',
+    tabDiff: 'Önce / Sonra Fark & Çakışma',
     pStack: 'Şişkin Çoklu Sunucu',
     btnAnalyze: 'Token Analizi Yap',
     btnSlim: 'Şemayı Küçült (Önce / Sonra)',
@@ -343,11 +499,25 @@ const I18N = {
     barTitle: 'Sunucu Token Dağılımı',
     findTitle: 'Anti-Pattern Bulguları',
     slimResult: 'Deterministik Slimmer Sonucu (idempotent)',
+    dPreset: 'Örnek Farkı Yükle (v1 → v2)',
+    dThresh: 'Çakışma eşiği:',
+    dBefore: 'Önce Manifesti (JSON)',
+    dAfter: 'Sonra Manifesti (JSON)',
+    btnDiff: 'Fark ve Çakışma Hesapla',
+    dDelta: 'Net Token Farkı',
+    dCounts: 'Araç Değişiklikleri',
+    dCost: 'Aylık Maliyet Farkı',
+    dOverlap: 'Çakışan Çiftler',
+    dTableTitle: 'Araç Bazında Token Farkı',
+    dOvTitle: 'Sunucular Arası Yetenek Çakışmaları (Sonra)',
     qsTitle: 'Hızlı Başlangıç',
-    cliTitle: 'CLI Referansı',
+    cliTitle: 'CLI Referansı (10 Komut)',
     thCmd: 'Komut', thDesc: 'Açıklama', thFlags: 'Temel Bayraklar',
-    cAudit: 'Token dağılımı, 8 anti-pattern kuralı, not ve maliyet tahmini',
+    cAudit: 'Token dağılımı, 8 anti-pattern kuralı, not, çakışma ve maliyet',
     cCheck: 'CI bütçe kapısı — limit aşılırsa çıkış kodu 1 döner',
+    cDiff: 'Manifest farkı, +/- token değişimi ve PR regresyon kapısı',
+    cOverlap: 'Farklı MCP sunucularındaki çakışan araç yeteneklerini bulur',
+    cBench: 'audit/slim/to-cli gecikmesi (ms) ve aylık tasarruf ölçümü',
     cSlim: 'Deterministik ve idempotent açıklama & şema sıkıştırma',
     cToCli: 'Node.js CLI stub ve <150 token skill özeti üretir',
     cReport: 'Tek dosya çevrimdışı koyu HTML denetim raporu yazar',
@@ -355,6 +525,14 @@ const I18N = {
     cDemo: 'Yerleşik örnek çoklu sunucu yığınını denetler'
   }
 };
+
+function switchTab(name) {
+  document.getElementById('tab-sim-btn').classList.toggle('active', name === 'sim');
+  document.getElementById('tab-diff-btn').classList.toggle('active', name === 'diff');
+  document.getElementById('pane-sim').classList.toggle('active', name === 'sim');
+  document.getElementById('pane-diff').classList.toggle('active', name === 'diff');
+  if (name === 'diff') runDiffAndOverlap();
+}
 
 function setLang(lang) {
   document.getElementById('btn-en').classList.toggle('active', lang === 'en');
@@ -366,10 +544,7 @@ function setLang(lang) {
   });
 }
 
-function estText(s) {
-  if (!s) return 0;
-  return Math.max(1, Math.round(s.length / 3.9));
-}
+function estText(s) { return s ? Math.max(1, Math.round(s.length / 3.9)) : 0; }
 function estTool(t) {
   const d = t.description ? estText(t.description) : 0;
   const sc = t.inputSchema ? Math.max(1, Math.round(JSON.stringify(t.inputSchema).length / 4.2)) : 0;
@@ -385,9 +560,7 @@ function parseInput(raw) {
 function depthOf(schema, d = 1) {
   if (!schema || typeof schema !== 'object') return d;
   let m = d;
-  if (schema.properties) {
-    Object.values(schema.properties).forEach(p => { m = Math.max(m, depthOf(p, d + 1)); });
-  }
+  if (schema.properties) Object.values(schema.properties).forEach(p => { m = Math.max(m, depthOf(p, d + 1)); });
   return m;
 }
 function slimText(s, max = 140) {
@@ -401,9 +574,7 @@ function slimText(s, max = 140) {
     .replace(/\b(please\s+|simply\s+|in order to\s+|make sure to\s+)/gi, '')
     .trim();
   if (out.length > max) out = out.slice(0, max - 1).replace(/\s+\S*$/, '') + '.';
-  return out
-    .replace(/^[a-z]/, c => c.toUpperCase())
-    .replace(/([.!?]\s+)([a-z])/g, (_, sep, c) => sep + c.toUpperCase());
+  return out.replace(/^[a-z]/, c => c.toUpperCase());
 }
 function slimSchema(sc, isRoot = true) {
   if (!sc || typeof sc !== 'object') return sc;
@@ -431,8 +602,28 @@ function gradeFor(tokens, errs, warns) {
   return 'F';
 }
 
+function capTokens(t) {
+  const split = s => (s || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+  const raw = `${split(t.name)} ${split(t.description || '')}`
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  const out = new Set();
+  for (const p of raw.split(/\s+/)) {
+    if (p.length < 3 || STOP.has(p)) continue;
+    let n = p;
+    if (n.length > 4 && n.endsWith('ies')) n = n.slice(0, -3) + 'y';
+    else if (n.length > 4 && n.endsWith('ing')) n = n.slice(0, -3);
+    else if (n.length > 3 && n.endsWith('s') && !n.endsWith('ss')) n = n.slice(0, -1);
+    if (n.length >= 3 && !STOP.has(n)) out.add(n);
+  }
+  return out;
+}
+
 function loadPreset(name, btn) {
-  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#pane-sim .preset-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   document.getElementById('json-input').value = JSON.stringify(PRESETS[name], null, 2);
   document.getElementById('diff-box').classList.remove('show');
@@ -443,18 +634,11 @@ function runAudit() {
   const errEl = document.getElementById('err-msg');
   errEl.textContent = '';
   let manifest;
-  try {
-    manifest = parseInput(JSON.parse(document.getElementById('json-input').value));
-  } catch (e) {
-    errEl.textContent = e.message;
-    return;
-  }
+  try { manifest = parseInput(JSON.parse(document.getElementById('json-input').value)); }
+  catch (e) { errEl.textContent = e.message; return; }
   const model = MODELS[document.getElementById('model-select').value] || MODELS['claude-sonnet-4'];
   let total = 0, toolCount = 0;
-  const serverStats = [];
-  const findings = [];
-  const seen = new Map();
-
+  const serverStats = [], findings = [], seen = new Map();
   manifest.servers.forEach(s => {
     let st = 0;
     (s.tools || []).forEach(t => {
@@ -464,55 +648,37 @@ function runAudit() {
       seen.set(t.name, (seen.get(t.name) || 0) + 1);
       if (tk.desc >= 100) findings.push({ sev: 'warning', rule: 'OVERSIZED_DESCRIPTION', msg: `${s.server}/${t.name} (${tk.desc} tok)` });
       if (depthOf(t.inputSchema) >= 4) findings.push({ sev: 'warning', rule: 'DEEP_NESTED_SCHEMA', msg: `${s.server}/${t.name} (depth ${depthOf(t.inputSchema)})` });
-      if (t.inputSchema && t.inputSchema.properties) {
-        Object.entries(t.inputSchema.properties).forEach(([pk, pv]) => {
-          if (pv && Array.isArray(pv.enum) && pv.enum.length >= 15) findings.push({ sev: 'warning', rule: 'HUGE_ENUM_LIST', msg: `${s.server}/${t.name}.${pk} (${pv.enum.length} values)` });
-        });
-      }
-      if (t.inputSchema && t.inputSchema.type === 'object' && !t.inputSchema.properties) {
-        findings.push({ sev: 'info', rule: 'UNCONSTRAINED_SCHEMA', msg: `${s.server}/${t.name}` });
-      }
+      if (t.inputSchema && t.inputSchema.type === 'object' && !t.inputSchema.properties) findings.push({ sev: 'info', rule: 'UNCONSTRAINED_SCHEMA', msg: `${s.server}/${t.name}` });
     });
     if (st >= 2500) findings.push({ sev: 'error', rule: 'SERVER_BUDGET_EXCEEDED', msg: `${s.server} (${st} tok)` });
     serverStats.push({ name: s.server, tokens: st });
     total += st;
   });
   seen.forEach((cnt, name) => { if (cnt > 1) findings.push({ sev: 'error', rule: 'DUPLICATE_TOOL_NAMES', msg: `${name} (x${cnt})` }); });
-
   const errs = findings.filter(f => f.sev === 'error').length;
   const warns = findings.filter(f => f.sev === 'warning').length;
-  const ctxPct = ((total / model.ctx) * 100).toFixed(2);
-  const uncachedSess = (total * 50 / 1e6) * model.in1M;
   const cachedSess = (total / 1e6) * model.in1M + (total * 49 / 1e6) * model.cache1M;
-
+  const uncachedSess = (total * 50 / 1e6) * model.in1M;
   document.getElementById('m-grade').textContent = gradeFor(total, errs, warns);
   document.getElementById('m-tools').textContent = `${toolCount} tool(s)`;
   document.getElementById('m-tokens').textContent = total.toLocaleString();
-  document.getElementById('m-ctx').textContent = `${ctxPct}% of ${Math.round(model.ctx / 1000)}k ctx`;
+  document.getElementById('m-ctx').textContent = `${((total / model.ctx) * 100).toFixed(2)}% of ${Math.round(model.ctx / 1000)}k ctx`;
   document.getElementById('m-cached').textContent = `$${(cachedSess * 100).toFixed(2)}`;
   document.getElementById('m-uncached').textContent = `Uncached: $${(uncachedSess * 100).toFixed(2)}`;
   document.getElementById('m-cli').textContent = `${Math.max(80, Math.round(total / 15)).toLocaleString()} tok`;
-
   const maxS = Math.max(1, ...serverStats.map(s => s.tokens));
   document.getElementById('server-bars').innerHTML = serverStats.map(s =>
     `<div class="bar-row"><span class="mono">${s.name}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.round(s.tokens/maxS*100)}%"></div></div><span class="mono" style="text-align:right">${s.tokens} tok</span></div>`
   ).join('');
-
   document.getElementById('findings-list').innerHTML = findings.length
     ? findings.map(f => `<div class="finding"><span class="badge badge-${f.sev}">${f.sev.toUpperCase()}</span><span class="mono">${f.rule}</span> — ${f.msg}</div>`).join('')
     : '<div class="finding" style="color:var(--ok)">No anti-patterns detected.</div>';
 }
 
 function runSlim() {
-  const errEl = document.getElementById('err-msg');
-  errEl.textContent = '';
   let manifest;
-  try {
-    manifest = parseInput(JSON.parse(document.getElementById('json-input').value));
-  } catch (e) {
-    errEl.textContent = e.message;
-    return;
-  }
+  try { manifest = parseInput(JSON.parse(document.getElementById('json-input').value)); }
+  catch (e) { document.getElementById('err-msg').textContent = e.message; return; }
   let before = 0, after = 0;
   const slimmed = {
     servers: manifest.servers.map(s => ({
@@ -534,6 +700,89 @@ function runSlim() {
   document.getElementById('diff-box').classList.add('show');
 }
 
+function loadDiffPreset() {
+  document.getElementById('diff-before').value = JSON.stringify(PRESETS.stack, null, 2);
+  document.getElementById('diff-after').value = JSON.stringify(DIFF_AFTER_PRESET, null, 2);
+  runDiffAndOverlap();
+}
+
+function runDiffAndOverlap() {
+  const errEl = document.getElementById('diff-err');
+  errEl.textContent = '';
+  let before, after;
+  try {
+    before = parseInput(JSON.parse(document.getElementById('diff-before').value));
+    after = parseInput(JSON.parse(document.getElementById('diff-after').value));
+  } catch (e) {
+    errEl.textContent = e.message;
+    return;
+  }
+  const threshold = Math.max(0, Math.min(1, parseFloat(document.getElementById('overlap-threshold').value) || 0.4));
+  const model = MODELS[document.getElementById('model-select').value] || MODELS['claude-sonnet-4'];
+
+  const bMap = new Map(), aMap = new Map();
+  let bTot = 0, aTot = 0;
+  before.servers.forEach(s => (s.tools || []).forEach(t => { const tok = estTool(t).total; bTot += tok; bMap.set(`${s.server}/${t.name}`, { tok, raw: JSON.stringify(t) }); }));
+  after.servers.forEach(s => (s.tools || []).forEach(t => { const tok = estTool(t).total; aTot += tok; aMap.set(`${s.server}/${t.name}`, { tok, raw: JSON.stringify(t) }); }));
+
+  const changes = [];
+  let added = 0, removed = 0, changed = 0, unchanged = 0;
+  bMap.forEach((b, k) => {
+    const a = aMap.get(k);
+    if (!a) { removed++; changes.push({ st: 'removed', key: k, b: b.tok, a: 0, d: -b.tok }); }
+    else if (a.raw !== b.raw || a.tok !== b.tok) { changed++; changes.push({ st: 'changed', key: k, b: b.tok, a: a.tok, d: a.tok - b.tok }); }
+    else unchanged++;
+  });
+  aMap.forEach((a, k) => { if (!bMap.has(k)) { added++; changes.push({ st: 'added', key: k, b: 0, a: a.tok, d: a.tok }); } });
+  changes.sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+
+  const delta = aTot - bTot;
+  const pct = bTot > 0 ? ((delta / bTot) * 100).toFixed(1) : '0.0';
+  const cDelta = ((delta / 1e6) * model.in1M + (delta * 49 / 1e6) * model.cache1M) * 100;
+  const uDelta = ((delta * 50 / 1e6) * model.in1M) * 100;
+
+  const dEl = document.getElementById('d-delta');
+  dEl.textContent = `${delta > 0 ? '+' : ''}${delta} tok`;
+  dEl.className = 'card-val ' + (delta > 0 ? 'pos-delta' : delta < 0 ? 'neg-delta' : '');
+  document.getElementById('d-pct').textContent = `${bTot} → ${aTot} (${delta > 0 ? '+' : ''}${pct}%)`;
+  document.getElementById('d-counts').textContent = `+${added} / -${removed} / ~${changed}`;
+  document.getElementById('d-unchanged').textContent = `${unchanged} unchanged`;
+  document.getElementById('d-cost').textContent = `${cDelta > 0 ? '+' : cDelta < 0 ? '-' : ''}$${Math.abs(cDelta).toFixed(2)}`;
+  document.getElementById('d-cost-unc').textContent = `Uncached: ${uDelta > 0 ? '+' : uDelta < 0 ? '-' : ''}$${Math.abs(uDelta).toFixed(2)}`;
+
+  document.getElementById('diff-list').innerHTML = changes.length
+    ? changes.map(c => `<div class="finding"><span class="badge badge-${c.st === 'removed' ? 'ok' : c.st === 'added' ? 'error' : 'warning'}">${c.st.toUpperCase()}</span><span class="mono">${c.key}</span>: ${c.b} → ${c.a} (<span class="${c.d > 0 ? 'pos-delta' : 'neg-delta'}">${c.d > 0 ? '+' : ''}${c.d}</span>)</div>`).join('')
+    : '<div class="finding" style="color:var(--ok)">No tool differences detected.</div>';
+
+  // Cross-server Jaccard overlap
+  const idx = [];
+  after.servers.forEach(s => (s.tools || []).forEach(t => idx.push({ s: s.server, n: t.name, tok: estTool(t).total, c: capTokens(t) })));
+  const pairs = [];
+  const reclaim = new Map();
+  for (let i = 0; i < idx.length; i++) {
+    for (let j = i + 1; j < idx.length; j++) {
+      if (idx[i].s === idx[j].s) continue;
+      const shared = [...idx[i].c].filter(x => idx[j].c.has(x)).sort();
+      const union = idx[i].c.size + idx[j].c.size - shared.length;
+      const sim = union > 0 ? shared.length / union : 0;
+      if (sim >= threshold && shared.length > 0) {
+        const minTok = Math.min(idx[i].tok, idx[j].tok);
+        const v = idx[i].tok <= idx[j].tok ? idx[i] : idx[j];
+        if (!reclaim.has(`${v.s}/${v.n}`)) reclaim.set(`${v.s}/${v.n}`, minTok);
+        pairs.push({ sim, a: idx[i], b: idx[j], shared, minTok });
+      }
+    }
+  }
+  let reclaimSum = 0;
+  reclaim.forEach(v => reclaimSum += v);
+  pairs.sort((x, y) => y.sim - x.sim);
+  document.getElementById('d-overlap').textContent = String(pairs.length);
+  document.getElementById('d-reclaim').textContent = `${reclaimSum} tok reclaimable`;
+  document.getElementById('overlap-list').innerHTML = pairs.length
+    ? pairs.map(p => `<div class="finding"><span class="badge badge-warning">${Math.round(p.sim * 100)}%</span><span class="mono">${p.a.s}/${p.a.n}</span> &#8596; <span class="mono">${p.b.s}/${p.b.n}</span><div style="color:var(--subtle);margin-top:2px;">shared: ${p.shared.slice(0, 8).join(', ')} · save ~${p.minTok} tok</div></div>`).join('')
+    : `<div class="finding" style="color:var(--ok)">No cross-server overlaps at ≥ ${threshold.toFixed(2)}.</div>`;
+}
+
 function copyText(txt, btn) {
   navigator.clipboard.writeText(txt).then(() => {
     const old = btn.textContent;
@@ -542,7 +791,8 @@ function copyText(txt, btn) {
   });
 }
 
-loadPreset('stack', document.querySelector('.preset-btn'));
+loadPreset('stack', document.querySelector('#pane-sim .preset-btn'));
+loadDiffPreset();
 </script>
 </body>
 </html>

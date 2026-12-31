@@ -1,0 +1,154 @@
+{
+  "servers": [
+    {
+      "server": "github",
+      "tools": [
+        {
+          "name": "create_pull_request",
+          "description": "Create a pull request in a GitHub repository. Verify head and base branches exist.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "owner": { "type": "string", "description": "Repository owner or org." },
+              "repo": { "type": "string", "description": "Repository name." },
+              "title": { "type": "string", "description": "PR title." },
+              "head": { "type": "string", "description": "Source branch." },
+              "base": { "type": "string", "description": "Target branch." },
+              "body": { "type": "string", "description": "PR markdown body." },
+              "draft": { "type": "boolean", "default": false }
+            },
+            "required": ["owner", "repo", "title", "head", "base"]
+          }
+        },
+        {
+          "name": "list_repository_issues",
+          "description": "List open or closed issues in a GitHub repository with optional label filters.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "owner": { "type": "string", "description": "Repository owner." },
+              "repo": { "type": "string", "description": "Repository name." },
+              "state": { "type": "string", "enum": ["open", "closed", "all"] }
+            },
+            "required": ["owner", "repo"]
+          }
+        }
+      ]
+    },
+    {
+      "server": "gitlab",
+      "tools": [
+        {
+          "name": "list_repository_issues",
+          "description": "List open or closed issues in a GitLab repository with optional label filters.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "project": { "type": "string", "description": "GitLab project path." },
+              "state": { "type": "string", "enum": ["open", "closed", "all"] }
+            },
+            "required": ["project"]
+          }
+        }
+      ]
+    },
+    {
+      "server": "playwright",
+      "tools": [
+        {
+          "name": "browser_navigate",
+          "description": "Navigate the active browser tab to a URL. Call browser_snapshot afterward.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "url": { "type": "string", "description": "Target HTTP/HTTPS URL." },
+              "waitUntil": { "type": "string", "enum": ["load", "domcontentloaded", "networkidle", "commit"] }
+            },
+            "required": ["url"]
+          }
+        },
+        {
+          "name": "browser_click",
+          "description": "Click an element by accessibility snapshot reference ID.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "ref": { "type": "string", "description": "Element reference ID." }
+            },
+            "required": ["ref"]
+          }
+        }
+      ]
+    },
+    {
+      "server": "postgres",
+      "tools": [
+        {
+          "name": "query_sql",
+          "description": "Execute a read-only SQL SELECT query against PostgreSQL. Include LIMIT.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "sql": { "type": "string", "description": "Read-only SELECT query." }
+            },
+            "required": ["sql"]
+          }
+        },
+        {
+          "name": "describe_table",
+          "description": "Inspect columns, types, keys, and indexes for a PostgreSQL table.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "table": { "type": "string", "description": "Table name." }
+            },
+            "required": ["table"]
+          }
+        }
+      ]
+    },
+    {
+      "server": "sqlite",
+      "tools": [
+        {
+          "name": "query_sql",
+          "description": "Execute a read-only SQL SELECT query against SQLite. Include LIMIT.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "sql": { "type": "string", "description": "Read-only SELECT query." }
+            },
+            "required": ["sql"]
+          }
+        }
+      ]
+    },
+    {
+      "server": "slack",
+      "tools": [
+        {
+          "name": "post_channel_message",
+          "description": "Post a message to a Slack channel or DM with optional thread timestamp.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "channel": { "type": "string", "description": "Channel ID." },
+              "text": { "type": "string", "description": "Message body." }
+            },
+            "required": ["channel", "text"]
+          }
+        },
+        {
+          "name": "list_channels",
+          "description": "List public and private Slack channels.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "limit": { "type": "number", "default": 100 }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

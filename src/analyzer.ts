@@ -1,3 +1,4 @@
+import { detectOverlap } from './overlap.js';
 import { calculateCost, DEFAULT_MODEL_ID } from './pricing.js';
 import { estimateTextTokens, estimateToolTokens } from './tokenizer.js';
 import type {
@@ -374,5 +375,6 @@ export function analyzeManifest(manifest: McpManifest, options?: AnalyzeOptions)
     cost,
     findings: allFindings,
     servers: serverAudits.sort((a, b) => b.totalTokens - a.totalTokens),
+    overlap: manifest.servers.length >= 2 ? detectOverlap(manifest) : undefined,
   };
 }

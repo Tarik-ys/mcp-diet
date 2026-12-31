@@ -4,30 +4,30 @@
 
 <p align="center">
   <a href="https://github.com/Tarik-ys/mcp-diet/actions/workflows/ci.yml"><img src="https://github.com/Tarik-ys/mcp-diet/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/Tarik-ys/mcp-diet/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/release-v0.1.0-18181b?style=flat-square&amp;labelColor=09090b" alt="Release v0.1.0" /></a>
+  <a href="https://github.com/Tarik-ys/mcp-diet/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/release-v0.2.0-18181b?style=flat-square&amp;labelColor=09090b" alt="Release v0.2.0" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-18181b?style=flat-square&amp;labelColor=09090b" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/node-%3E%3D20-18181b?style=flat-square&amp;labelColor=09090b" alt="Node >=20" />
   <img src="https://img.shields.io/badge/runtime%20deps-0-18181b?style=flat-square&amp;labelColor=09090b" alt="Zero runtime dependencies" />
 </p>
 
 <p align="center">
-  <a href="https://tarik-ys.github.io/mcp-diet/"><strong>Live Interactive Simulator</strong></a> &#183;
+  <a href="https://tarik-ys.github.io/mcp-diet/"><strong>Live Interactive Simulator &amp; Diff Analyzer</strong></a> &#183;
   <a href="#quickstart">Quickstart</a> &#183;
   <a href="#cli-reference">CLI Reference</a> &#183;
   <a href="#github-action">GitHub Action</a>
 </p>
 
-`mcp-diet` audits, slims, and benchmarks **Model Context Protocol (MCP)** server token bloat across AI coding IDEs (Claude Code, Cursor, VS Code, Windsurf, Gemini / Antigravity).
+`mcp-diet` audits, slims, diffs, detects capability overlap, and benchmarks **Model Context Protocol (MCP)** server token bloat across AI coding IDEs (Claude Code, Cursor, VS Code, Windsurf, Gemini / Antigravity).
 
-- **Zero runtime dependencies** — pure TypeScript/Node.js ESM.
+- **Zero runtime dependencies** — pure TypeScript/Node.js ESM (`10` CLI commands).
 - **Zero telemetry / 100% offline** — BPE-calibrated tokenizer runs locally.
-- **Secret-safe discovery** — automatically redacts API keys, tokens, and DSNs (`***REDACTED***`).
-- **Live stdio introspection** — JSON-RPC 2.0 handshake supporting both newline-delimited and `Content-Length` framed stdio.
-- **Deterministic, idempotent slimmer** — strips boilerplate prose/examples without altering schema semantics.
-- **10–25x CLI wrapper generator** — turns bloated tool lists into a Node.js CLI stub + `<150`-token skill summary.
+- **Manifest diff & PR regression gate** — exact `+/-` token deltas, findings diff, cost delta, and GitHub Markdown tables.
+- **Cross-server overlap detector** — Jaccard similarity on normalized verb/noun tokens finds redundant tools across servers.
+- **Reproducible benchmarks** — measures real `audit` / `slim` / `to-cli` latency (ms) and monthly cost savings.
+- **Secret-safe discovery & live stdio introspection** — redacts secrets (`***REDACTED***`) and speaks JSON-RPC 2.0 (newline & `Content-Length`).
 
 <p align="center">
-  <img src="./assets/demo.svg" alt="mcp-diet CLI demo" width="100%" />
+  <img src="./assets/demo.svg" alt="mcp-diet v0.2.0 CLI demo" width="100%" />
 </p>
 
 ## Architecture
@@ -39,7 +39,11 @@ flowchart LR
   B --> D
   D --> E["tokenizer.ts (Offline BPE Estimator)"]
   E --> F["analyzer.ts (8 Rules + Grade + Cost)"]
+  E --> O["overlap.ts (Jaccard Similarity)"]
+  F --> O
   F --> G["reporter.ts (CLI / JSON / Dark HTML)"]
+  D --> M["diff.ts (PR Delta & Regression Gate)"]
+  D --> K["bench.ts (Latency & Savings)"]
   D --> H["slimmer.ts (Idempotent Compactor)"]
   D --> I["cli-generator.ts (Stub + <150 tok Skill)"]
 ```
@@ -47,11 +51,20 @@ flowchart LR
 ## Quickstart
 
 ```bash
-# Try the built-in multi-server demo
+# Built-in multi-server demo
 node dist/cli.js demo
 
-# Audit the included bloated example manifest
+# Audit the included bloated example manifest (includes overlap summary)
 node dist/cli.js audit examples/bloated-mcp-tools.json --model claude-sonnet-4
+
+# Diff two manifests and output a PR-ready GitHub Markdown summary
+node dist/cli.js diff examples/bloated-mcp-tools.json examples/bloated-mcp-tools-v2.json --format markdown
+
+# Detect overlapping capabilities across distinct MCP servers
+node dist/cli.js overlap examples/bloated-mcp-tools-v2.json --threshold 0.4
+
+# Benchmark audit / slim / to-cli latency and savings
+node dist/cli.js bench examples/bloated-mcp-tools.json --iterations 5 --format markdown
 
 # Preview deterministic schema slimming
 node dist/cli.js slim examples/bloated-mcp-tools.json --dry-run
@@ -66,13 +79,16 @@ node dist/cli.js report examples/bloated-mcp-tools.json --out report.html
 node dist/cli.js discover
 ```
 
-## CLI Reference
+## CLI Reference (10 Commands)
 
 | Command | Description | Key Flags |
 | --- | --- | --- |
-| `audit [file]` | Token breakdown, 8 anti-pattern rules, Diet Grade (`A+`–`F`), and monthly cost estimate | `--json`, `--live`, `--model` |
+| `audit [file]` | Token breakdown, 8 anti-pattern rules, Diet Grade (`A+`–`F`), overlap & cost | `--json`, `--live`, `--model` |
 | `check [file]` | CI budget gate — exits `1` if total tokens exceed `--max-tokens` | `--max-tokens`, `--json`, `--model` |
-| `slim [file]` | Deterministically & idempotently compact verbose descriptions & non-semantic schema fields | `--out`, `--dry-run`, `--json` |
+| `diff <before> <after>` | Compare two manifests with `+/-` token deltas, findings diff & cost delta | `--format`, `--model`, `--fail-on-regression`, `--out` |
+| `overlap [file]` | Detect overlapping tool capabilities across distinct servers via Jaccard similarity | `--threshold`, `--json`, `--live` |
+| `bench [file]` | Measure `audit`, `slim`, and `to-cli` latency (ms) & monthly cost savings | `--iterations`, `--format`, `--live`, `--out` |
+| `slim [file]` | Deterministically & idempotently compact verbose descriptions & schema bloat | `--out`, `--dry-run`, `--json` |
 | `to-cli [file]` | Generate a Node.js CLI dispatcher stub & `<150`-token skill summary | `--server`, `--out`, `--json` |
 | `report [file]` | Generate a self-contained offline dark HTML report (`#09090b` monochrome) | `--out`, `--model`, `--dry-run` |
 | `discover` | Scan standard IDE MCP config locations with automatic secret redaction | `--json` |
@@ -96,13 +112,17 @@ node dist/cli.js discover
 ## GitHub Action
 
 ```yaml
-- name: Check MCP token budget
-  uses: Tarik-ys/mcp-diet@v0.1.0
+- name: Check MCP token budget & diff
+  uses: Tarik-ys/mcp-diet@v0.2.0
   with:
-    manifest: examples/bloated-mcp-tools.json
+    manifest: examples/bloated-mcp-tools-v2.json
+    diff-base: examples/bloated-mcp-tools.json
     max-tokens: '3000'
+    fail-on-regression: '200'
     model: 'claude-sonnet-4'
 ```
+
+When `diff-base` is provided, the Markdown diff summary table is automatically appended to `$GITHUB_STEP_SUMMARY`.
 
 ## Development
 

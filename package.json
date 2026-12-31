@@ -1,6 +1,6 @@
 {
   "name": "mcp-diet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Audit, slim, and benchmark Model Context Protocol (MCP) server token bloat across AI coding IDEs — zero runtime deps, zero telemetry.",
   "type": "module",
   "engines": {

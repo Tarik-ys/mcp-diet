@@ -364,7 +364,7 @@ export async function inspectLiveStdioServer(options: LiveInspectOptions): Promi
         capabilities: {},
         clientInfo: {
           name: 'mcp-diet',
-          version: '0.1.0',
+          version: '0.2.0',
         },
       },
     });

@@ -1,9 +1,16 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { analyzeManifest } from './analyzer.js';
+import { renderBenchMarkdown, renderBenchTerminal, runBenchmark } from './bench.js';
 import { generateCliWrapper } from './cli-generator.js';
+import { diffManifests, renderDiffMarkdown, renderDiffTerminal } from './diff.js';
 import { discoverMcpConfigs } from './discovery.js';
-import { inspectDiscoveredServers, loadManifestFromFile } from './inspector.js';
+import {
+  inspectDiscoveredServers,
+  inspectLiveStdioServer,
+  loadManifestFromFile,
+} from './inspector.js';
+import { DEFAULT_OVERLAP_THRESHOLD, detectOverlap, renderOverlapTerminal } from './overlap.js';
 import { DEFAULT_MODEL_ID } from './pricing.js';
 import {
   renderDiscoveryReport,
@@ -15,7 +22,9 @@ import {
 import { slimManifest } from './slimmer.js';
 import type { McpManifest } from './types.js';
 
-export const CLI_VERSION = '0.1.0';
+export const CLI_VERSION = '0.2.0';
+
+type OutputFormat = 'terminal' | 'json' | 'markdown';
 
 const DEMO_MANIFEST: McpManifest = {
   servers: [
@@ -82,10 +91,15 @@ interface ParsedArgs {
   positionals: string[];
   json: boolean;
   live: boolean;
+  liveCmd?: string;
   dryRun: boolean;
   help: boolean;
   version: boolean;
   maxTokens?: number;
+  failOnRegression?: number;
+  threshold?: number;
+  iterations?: number;
+  format: OutputFormat;
   model: string;
   out?: string;
   server?: string;
@@ -100,6 +114,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     dryRun: false,
     help: false,
     version: false,
+    format: 'terminal',
     model: DEFAULT_MODEL_ID,
   };
 
@@ -107,8 +122,13 @@ function parseArgs(argv: string[]): ParsedArgs {
     const token = argv[i]!;
     if (token === '--json') {
       args.json = true;
+      args.format = 'json';
     } else if (token === '--live') {
       args.live = true;
+      const next = argv[i + 1];
+      if (next && !next.startsWith('-') && next.includes(' ')) {
+        args.liveCmd = argv[++i]!;
+      }
     } else if (token === '--dry-run') {
       args.dryRun = true;
     } else if (token === '--help' || token === '-h') {
@@ -121,6 +141,31 @@ function parseArgs(argv: string[]): ParsedArgs {
         throw new Error('--max-tokens must be a non-negative integer.');
       }
       args.maxTokens = val;
+    } else if (token === '--fail-on-regression' && argv[i + 1]) {
+      const val = Number.parseInt(argv[++i]!, 10);
+      if (Number.isNaN(val) || val < 0) {
+        throw new Error('--fail-on-regression must be a non-negative integer.');
+      }
+      args.failOnRegression = val;
+    } else if (token === '--threshold' && argv[i + 1]) {
+      const val = Number.parseFloat(argv[++i]!);
+      if (Number.isNaN(val) || val < 0 || val > 1) {
+        throw new Error('--threshold must be a number between 0 and 1.');
+      }
+      args.threshold = val;
+    } else if (token === '--iterations' && argv[i + 1]) {
+      const val = Number.parseInt(argv[++i]!, 10);
+      if (Number.isNaN(val) || val < 1) {
+        throw new Error('--iterations must be a positive integer.');
+      }
+      args.iterations = val;
+    } else if (token === '--format' && argv[i + 1]) {
+      const fmt = argv[++i]!.toLowerCase();
+      if (fmt !== 'terminal' && fmt !== 'json' && fmt !== 'markdown') {
+        throw new Error(`Invalid --format "${fmt}". Expected terminal, json, or markdown.`);
+      }
+      args.format = fmt;
+      if (fmt === 'json') args.json = true;
     } else if (token === '--model' && argv[i + 1]) {
       args.model = argv[++i]!;
     } else if (token === '--out' && argv[i + 1]) {
@@ -140,33 +185,52 @@ function parseArgs(argv: string[]): ParsedArgs {
 }
 
 function printHelp(): void {
-  console.log(`mcp-diet v${CLI_VERSION} — Audit, slim & benchmark MCP server token bloat
+  console.log(`mcp-diet v${CLI_VERSION} — Audit, slim, diff & benchmark MCP server token bloat
 
 Usage:
   mcp-diet <command> [file] [options]
 
 Commands:
-  audit [file]      Audit token usage, anti-patterns, grade & cost breakdown
-  check [file]      CI gate — exits 1 if total tokens exceed --max-tokens
-  slim [file]       Deterministically compact verbose descriptions & schema bloat
-  to-cli [file]     Generate a Node.js CLI dispatcher stub & <150-token skill doc
-  report [file]     Generate a self-contained offline dark HTML audit report
-  discover          Scan IDE MCP configs (env secrets automatically redacted)
-  demo              Run an audit against a built-in realistic sample stack
+  audit [file]              Audit token usage, anti-patterns, grade, overlap & cost
+  check [file]              CI gate — exits 1 if total tokens exceed --max-tokens
+  diff <before> <after>     Compare two manifests with token/cost deltas & PR gate
+  overlap [file]            Detect overlapping tool capabilities across MCP servers
+  bench [file]              Benchmark audit/slim/CLI-wrapper latency & savings
+  slim [file]               Deterministically compact verbose descriptions & schemas
+  to-cli [file]             Generate a Node.js CLI dispatcher stub & <150-token skill
+  report [file]             Generate a self-contained offline dark HTML audit report
+  discover                  Scan IDE MCP configs (env secrets automatically redacted)
+  demo                      Run an audit against a built-in realistic sample stack
 
 Options:
-  --json            Emit machine-readable JSON output
-  --live            Introspect discovered stdio MCP servers over JSON-RPC 2.0
-  --max-tokens <n>  Token budget threshold for \`check\` (exit 1 if exceeded)
-  --model <id>      Pricing model (claude-sonnet-4, claude-opus-4, gpt-4o, o3, gemini-2.5-pro, gemini-2.5-flash)
-  --out <path>      Output file or directory path
-  --server <name>   Target a specific server name (for \`to-cli\`)
-  --dry-run         Preview slimmed output without writing files
-  -h, --help        Show help
-  -v, --version     Show version`);
+  --json                    Emit machine-readable JSON output
+  --format <fmt>            Output format: terminal | json | markdown
+  --live [cmd]              Introspect discovered stdio MCP servers (or explicit cmd)
+  --max-tokens <n>          Token budget threshold for \`check\` (exit 1 if exceeded)
+  --fail-on-regression <n>  Exit 1 in \`diff\` when net token delta exceeds <n>
+  --threshold <0..1>        Jaccard similarity threshold for \`overlap\` (default: 0.4)
+  --iterations <n>          Benchmark iterations for \`bench\` (default: 5)
+  --model <id>              Pricing model (claude-sonnet-4, claude-opus-4, gpt-4o, o3, gemini-2.5-pro, gemini-2.5-flash)
+  --out <path>              Output file or directory path
+  --server <name>           Target a specific server name (for \`to-cli\`)
+  --dry-run                 Preview slimmed/report output without writing files
+  -h, --help                Show help
+  -v, --version             Show version`);
+}
+
+function parseCommandLine(cmdStr: string): { command: string; args: string[] } {
+  const parts = cmdStr.trim().match(/(?:[^\s"]+|"[^"]*")+/g) ?? [];
+  const cleaned = parts.map((p) => p.replace(/^"|"$/g, ''));
+  return { command: cleaned[0] ?? cmdStr, args: cleaned.slice(1) };
 }
 
 async function resolveManifest(args: ParsedArgs): Promise<McpManifest> {
+  if (args.liveCmd) {
+    const { command, args: cmdArgs } = parseCommandLine(args.liveCmd);
+    const server = await inspectLiveStdioServer({ command, args: cmdArgs });
+    return { servers: [server] };
+  }
+
   if (args.live) {
     const configs = discoverMcpConfigs();
     const servers = configs.flatMap((c) => c.servers);
@@ -251,6 +315,80 @@ export async function runCli(argv: string[]): Promise<number> {
           );
           return 1;
         }
+        return 0;
+      }
+
+      case 'diff': {
+        const beforePath = args.positionals[0];
+        const afterPath = args.positionals[1];
+        if (!beforePath || !afterPath) {
+          throw new Error('Command "diff" requires two manifest paths: mcp-diet diff <before> <after>');
+        }
+        const beforeAbs = resolve(beforePath);
+        const afterAbs = resolve(afterPath);
+        if (!existsSync(beforeAbs)) throw new Error(`File not found: ${beforeAbs}`);
+        if (!existsSync(afterAbs)) throw new Error(`File not found: ${afterAbs}`);
+
+        const beforeManifest = loadManifestFromFile(beforeAbs);
+        const afterManifest = loadManifestFromFile(afterAbs);
+        const report = diffManifests(beforeManifest, afterManifest, {
+          model: args.model,
+          failOnRegression: args.failOnRegression,
+        });
+
+        const output =
+          args.format === 'json'
+            ? JSON.stringify(report, null, 2)
+            : args.format === 'markdown'
+              ? renderDiffMarkdown(report)
+              : renderDiffTerminal(report);
+
+        if (args.out && !args.dryRun) {
+          writeFileSync(resolve(args.out), output + '\n', 'utf8');
+        }
+        console.log(output);
+
+        if (report.regressionFailed) {
+          console.error(
+            `Regression gate failed: +${report.deltaTokens} > +${report.failOnRegression} tokens.`,
+          );
+          return 1;
+        }
+        return 0;
+      }
+
+      case 'overlap': {
+        const manifest = await resolveManifest(args);
+        const report = detectOverlap(manifest, {
+          threshold: args.threshold ?? DEFAULT_OVERLAP_THRESHOLD,
+        });
+        console.log(
+          args.format === 'json'
+            ? JSON.stringify(report, null, 2)
+            : renderOverlapTerminal(report),
+        );
+        return 0;
+      }
+
+      case 'bench': {
+        const manifest = await resolveManifest(args);
+        const sourceLabel = args.liveCmd ?? args.positionals[0] ?? 'live';
+        const report = runBenchmark(manifest, {
+          iterations: args.iterations,
+          model: args.model,
+          source: sourceLabel,
+        });
+        const output =
+          args.format === 'json'
+            ? JSON.stringify(report, null, 2)
+            : args.format === 'markdown'
+              ? renderBenchMarkdown(report)
+              : renderBenchTerminal(report);
+
+        if (args.out && !args.dryRun) {
+          writeFileSync(resolve(args.out), output + '\n', 'utf8');
+        }
+        console.log(output);
         return 0;
       }
 

@@ -146,6 +146,106 @@ export interface AuditReport {
   cost: CostBreakdown;
   findings: Finding[];
   servers: ServerAudit[];
+  overlap?: OverlapReport;
+}
+
+export interface OverlapPair {
+  similarity: number;
+  sharedTokens: string[];
+  reclaimableTokens: number;
+  a: { server: string; tool: string; tokens: number };
+  b: { server: string; tool: string; tokens: number };
+}
+
+export interface OverlapReport {
+  threshold: number;
+  totalServers: number;
+  totalToolsCompared: number;
+  overlapCount: number;
+  estimatedReclaimableTokens: number;
+  overlappingServerPairs: string[];
+  pairs: OverlapPair[];
+}
+
+export interface ToolDiffEntry {
+  server: string;
+  tool: string;
+  status: 'added' | 'removed' | 'changed';
+  beforeTokens: number;
+  afterTokens: number;
+  deltaTokens: number;
+}
+
+export interface DiffReport {
+  model: string;
+  modelLabel: string;
+  before: {
+    servers: number;
+    tools: number;
+    tokens: number;
+    grade: DietGrade;
+    monthlyUncachedUsd: number;
+    monthlyCachedUsd: number;
+  };
+  after: {
+    servers: number;
+    tools: number;
+    tokens: number;
+    grade: DietGrade;
+    monthlyUncachedUsd: number;
+    monthlyCachedUsd: number;
+  };
+  deltaTokens: number;
+  deltaPercent: number;
+  monthlyUncachedDelta: number;
+  monthlyCachedDelta: number;
+  added: ToolDiffEntry[];
+  removed: ToolDiffEntry[];
+  changed: ToolDiffEntry[];
+  unchangedCount: number;
+  newFindings: Finding[];
+  resolvedFindings: Finding[];
+  failOnRegression?: number;
+  regressionFailed: boolean;
+}
+
+export interface BenchLatencyStats {
+  avg: number;
+  min: number;
+  max: number;
+}
+
+export interface BenchReport {
+  generatedAt: string;
+  source: string;
+  iterations: number;
+  model: string;
+  modelLabel: string;
+  totalServers: number;
+  totalTools: number;
+  beforeTokens: number;
+  afterSlimTokens: number;
+  slimSavedTokens: number;
+  slimPercentSaved: number;
+  cliWrapperTokens: number;
+  cliSavedTokens: number;
+  cliPercentSaved: number;
+  cliReductionFactor: number;
+  monthlyCost: {
+    beforeUncachedUsd: number;
+    beforeCachedUsd: number;
+    afterSlimUncachedUsd: number;
+    afterSlimCachedUsd: number;
+    afterCliUncachedUsd: number;
+    afterCliCachedUsd: number;
+    slimMonthlySavingsCachedUsd: number;
+    cliMonthlySavingsCachedUsd: number;
+  };
+  latencyMs: {
+    audit: BenchLatencyStats;
+    slim: BenchLatencyStats;
+    toCli: BenchLatencyStats;
+  };
 }
 
 export interface SlimChange {

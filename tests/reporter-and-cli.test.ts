@@ -116,7 +116,7 @@ describe('cli (dist/cli.js)', () => {
     if (!existsSync(cliPath)) return;
     const res = runCli(['--version']);
     expect(res.status).toBe(0);
-    expect(res.stdout.trim()).toBe('0.1.0');
+    expect(res.stdout.trim()).toBe('0.2.0');
   });
 
   it('prints help with --help', () => {
